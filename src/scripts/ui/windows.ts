@@ -7,6 +7,7 @@ type PanelState = {
   trigger: HTMLElement | null;
   variant: PanelVariant;
   destroying: boolean;
+  skipRestoreFocus?: boolean;
 };
 
 const panels = new Map<string, PanelState>();
@@ -36,7 +37,9 @@ function panelVariant(id: string): PanelVariant {
 
 function focusTrigger(state: PanelState) {
   const trigger = state.trigger;
-  if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+  if (!trigger?.isConnected) return;
+  const target = trigger.getClientRects().length > 0 ? trigger : document.getElementById("menu-toggle");
+  target?.focus({ preventScroll: true });
 }
 
 function restoreContent(content: HTMLElement) {
@@ -88,7 +91,8 @@ function createPanelShell(content: HTMLElement): PanelState {
 
   const state: PanelState = { dialog, content, title, trigger: null, variant, destroying: false };
   dialog.addEventListener("close", () => {
-    if (!state.destroying) focusTrigger(state);
+    if (!state.destroying && !state.skipRestoreFocus) focusTrigger(state);
+    state.skipRestoreFocus = false;
   });
   dialog.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -113,7 +117,18 @@ export function showPanel(id: string, trigger?: HTMLElement) {
   const content = document.getElementById(id);
   if (!content) return;
   const state = ensurePanel(content);
-  if (trigger) state.trigger = trigger;
+  if (trigger) {
+    state.trigger = trigger;
+    // Explicit mobile panels replace each other. Automatic node-details opens
+    // must not close a search/path panel that the visitor is still using.
+    if (window.matchMedia("(max-width: 640px), (pointer: coarse) and (max-height: 500px)").matches) {
+      for (const [otherId, other] of panels) {
+        if (otherId === id || !other.dialog.open) continue;
+        other.skipRestoreFocus = true;
+        hidePanel(otherId);
+      }
+    }
+  }
   if (document.pointerLockElement) void document.exitPointerLock();
   if (!state.dialog.open) state.dialog.show();
   state.dialog.style.zIndex = String(40 + panelSequence++);

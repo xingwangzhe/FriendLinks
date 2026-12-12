@@ -13,7 +13,7 @@ export const prerender = true;
       type="image/svg+xml"
       href="/StreamlinePlumpColorWebFlat.svg"
     />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="generator" content={Astro.generator} />
     <title>博客宇宙</title>
     <meta name="description" content="探索浩瀚的博客宇宙，寻找彼此之间的联系" />
@@ -64,7 +64,7 @@ export const prerender = true;
         <input
           id="graph-search"
           type="text"
-          placeholder="搜索站点名或域名，选择结果聚焦节点"
+          placeholder="搜索站点名或域名"
           autocomplete="off"
          class="input input-bordered w-full" />
         <button id="graph-search-clear" class="btn btn-sm search-clear" aria-label="清空搜索" title="清空搜索" >✖</button>
@@ -275,7 +275,7 @@ friends:
           const safe = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[c] ?? c));
 		          const sd = data.sixDegrees;
 		          const dist = sd?.edgeDistanceDistribution || {};
-		          const distEntries = Object.entries(dist).filter(([d]) => Number(d) <= 20).sort(([a],[b])=>Number(a)-Number(b));
+		          const distEntries = Object.entries(dist).sort(([a],[b])=>Number(a)-Number(b));
 		          const maxVal = Math.max(...distEntries.map(([,c])=>Number(c)), 1);
 		          const cd = sd?.compSizeDistribution || [];
 		          const maxCompCnt = Math.max(...cd.map(b => b.count), 1);
