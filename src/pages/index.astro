@@ -43,7 +43,7 @@ export const prerender = true;
           href="https://github.com/xingwangzhe/FriendLinks"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Open GitHub repository"
+          aria-label="打开 GitHub 仓库"
         >
           <svg
             width="18"
@@ -65,6 +65,7 @@ export const prerender = true;
           id="graph-search"
           type="text"
           placeholder="搜索站点名或域名"
+          aria-label="搜索站点名或域名"
           autocomplete="off"
          class="input input-bordered w-full" />
         <button id="graph-search-clear" class="btn btn-sm search-clear" aria-label="清空搜索" title="清空搜索" >✖</button>
@@ -76,9 +77,9 @@ export const prerender = true;
     <!-- 首屏加载蒙版 -->
     <div id="loading-overlay">
       <div class="loading-box">
-        <span class="loading loading-spinner loading-lg" aria-label="正在加载"></span>
+        <span class="loading loading-spinner loading-lg" aria-hidden="true"></span>
         <div class="loading-status">
-          <span id="loading-text">正在探索博客宇宙...</span>
+          <span id="loading-text" role="status">正在探索博客宇宙...</span>
           <span id="loading-time" class="loading-time"></span>
         </div>
         <progress max="100" class="progress progress-primary w-full" id="loading-bar" value="0" aria-label="加载进度"></progress>
@@ -237,7 +238,7 @@ friends:
               if (statsLoaded) return Promise.resolve();
               if (statsPending) return statsPending;
               statsPending = (async () => {
-                statsContent.innerHTML = '<span class="loading loading-spinner" aria-label="加载统计"></span><p>加载统计信息…</p>';
+                statsContent.innerHTML = '<span class="loading loading-spinner" aria-hidden="true"></span><p role="status">加载统计信息…</p>';
                 try {
                   const response = await fetch("/stats.json");
                   if (!response.ok) throw new Error("统计加载失败");
