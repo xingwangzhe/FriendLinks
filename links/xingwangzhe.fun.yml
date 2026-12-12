@@ -4,90 +4,93 @@ site:
   url: "https://xingwangzhe.fun"
   links: "/links"
   friends:
-    - name: "博客宇宙"
-      url: "https://links.needhelp.icu/?local=xingwangzhe.fun"
-      description: "探索浩瀚的博客宇宙，发现博客间的千丝万缕"
-    - name: "Lily Ellenvia"
-      url: "https://blog.lilynet.work"
-      description: "喜歡睡覺的普通人"
-    - name: "夜梦星尘の折腾日记"
-      url: "https://tech.yemengstar.com/"
-      description: "眼底星河荡漾，踏着梦走过时光。"
-    - name: "琼西往事"
-      url: "https://fushaolei.github.io/"
-      description: "Do Not Be Sorry, Be Better"
-    - name: "ksh"
-      url: "https://ksh7.com/"
-      description: "Life Oriented Programming"
-    - name: "aopstudio 的个人博客"
-      url: "https://neusoftware.top"
-      description: "记录精彩的程序人生"
-    - name: "Admibrill"
-      url: "https://blog.qyadbr.top/"
-      description: "有志者，事竟成。"
-    - name: "浩瀚星河"
-      url: "https://www.golangblog.com"
-      description: "缓慢向上也是一种勇气。"
-    - name: "清羽飞扬"
-      url: "https://blog.liushen.fun/"
-      description: "柳影曳曳，清酒孤灯，扬笔撒墨，心境如霜"
-    - name: "时歌的博客"
-      url: "https://www.lapis.cafe/"
-      description: "理解以真实为本，但真实本身并不会自动呈现"
-    - name: "懋和道人"
-      url: "https://blog.dao.js.cn/"
-      description: "李懋和，俗名李栋梁。书法、国画爱好者，互联网安全与前端建设者。"
-    - name: "拾柒"
-      url: "https://www.s17.cn"
-      description: "奇奇怪怪。"
-    - name: "洛屿的小站"
-      url: "https://www.drluo.top/"
-      description: "嗨，靓仔，今天也要有个好心情哦！"
-    - name: "云端的解构者"
-      url: "https://www.zheep.top"
-      description: "以我观物，故物皆著我之色彩"
-    - name: "Pinpe 的云端"
-      url: "https://pinpe.top"
-      description: "一个属于自己的云朵。"
-    - name: "我的飛鳥集"
-      url: "https://fmcf.cc/"
-      description: "代码与诗的世界"
-    - name: "VnYzm的博客"
-      url: "https://vnyzm.top"
-      description: "分享技术心得和摸鱼感想"
-    - name: "Exister"
-      url: "https://exister.tk/"
-      description: "民生各有所乐兮，余独好修以为常"
-    - name: "孤影墨香"
-      url: "https://www.iloli.xin"
-      description: "温暖的灵魂终将相遇"
-    - name: "风舞心弦"
-      url: "https://fengwu.art/"
-      description: "风舞影，心萦弦，Vind 落墨"
-    - name: "Frederick's Blog"
-      url: "https://www.ooowl.net"
-      description: "Sky is the limit."
-    - name: "Liseezn'blog"
-      url: "https://blog.liseezn.top"
-      description: "分享学习，项目，及一些教程"
-    - name: "字节星球"
-      url: "https://www.bytecho.net/"
-      description: "技术博客与知识分享，涵盖 C++、Golang、DevOps 等内容"
-    - name: "他说"
-      url: "https://090909.top/"
-      description: "梁栋烨的博客网站。"
-    - name: "初然忆"
-      url: "https://www.imcry.vip"
-      description: "初心如初见，然忆似流年。"
-    - name: "皓子的小站"
-      url: "https://howiehz.top"
-      description: "互联网是一片海洋，网站犹如一座座孤岛漂浮在其上，唯有超链接将它们联系起来。而此处恰好就是一座小岛，欢迎访问皓子的小站。"
-    - name: "Mayx的博客"
-      url: "https://mabbs.github.io"
-      description: "Mayx's Home Page"
-    - name: "vv's Blog"
-      url: "https://vull.top/"
-      description: "𝙄𝙏 𝙄𝙎 𝘿𝙄𝙁𝙁𝙄𝘾𝙐𝙇𝙏 𝙏𝙊 𝙁𝙍𝙀𝙀 𝙁𝙊𝙊𝙇𝙎 𝙁𝙍𝙊𝙈 𝙏𝙃𝙀 𝘾𝙃𝘼𝙄𝙉𝙎 𝙏𝙃𝙀𝙔 𝙍𝙀𝙑𝙀𝙍𝙀"
-    - name: "朋友们"
-      url: "https://peng.you/"
-      description: "一个简洁现代的友情链接展示网站，汇聚优质博客与个人网站"
+    - name: Lily Ellenvia
+      url: https://blog.lilynet.work
+      description: 喜歡睡覺的普通人
+    - name: 夜梦星尘の折腾日记
+      url: https://tech.yemengstar.com/
+      description: 眼底星河荡漾，踏着梦走过时光。
+    - name: 琼西往事
+      url: https://fushaolei.github.io/
+      description: Do Not Be Sorry, Be Better
+    - name: ksh
+      url: https://ksh7.com/
+      description: Life Oriented Programming
+    - name: aopstudio 的个人博客
+      url: https://neusoftware.top
+      description: 记录精彩的程序人生
+    - name: Admibrill
+      url: https://blog.qyadbr.top/
+      description: 有志者，事竟成。
+    - name: 浩瀚星河
+      url: https://codepzj.github.io
+      description: 记录 Golang 学习与开发实践
+    - name: 清羽飞扬
+      url: https://blog.liushen.fun/
+      description: 柳影曳曳，清酒孤灯，扬笔撒墨，心境如霜
+    - name: 时歌的博客
+      url: https://www.lapis.cafe/
+      description: 理解以真实为本，但真实本身并不会自动呈现
+    - name: 懋和道人
+      url: https://blog.dao.js.cn/
+      description: 李懋和，俗名李栋梁。书法、国画爱好者，互联网安全与前端建设者。
+    - name: 拾柒
+      url: https://www.s17.cn
+      description: 奇奇怪怪。
+    - name: 洛屿的小站
+      url: https://www.drluo.top/
+      description: 嗨，靓仔，今天也要有个好心情哦！
+    - name: 云端的解构者
+      url: https://www.zheep.top
+      description: 以我观物，故物皆著我之色彩
+    - name: Pinpe 的云端
+      url: https://pinpe.top
+      description: 一个属于自己的云朵。
+    - name: 我的飛鳥集
+      url: https://fmcf.cc/
+      description: 代码与诗的世界
+    - name: VnYzm的博客
+      url: https://vnyzm.top
+      description: 分享技术心得和摸鱼感想
+    - name: Exister
+      url: https://exister.cc/
+      description: 民生各有所乐兮，余独好修以为常
+    - name: 孤影墨香
+      url: https://www.iloli.xin
+      description: 温暖的灵魂终将相遇
+    - name: 风·墨
+      url: https://Vind.ink/
+      description: 风舞弦，墨凝影。
+    - name: Frederick's Blog
+      url: https://www.ooowl.net
+      description: Sky is the limit.
+    - name: Liseezn'blog
+      url: https://blog.liseezn.top
+      description: 分享学习，项目，及一些教程
+    - name: 字节星球
+      url: https://www.bytecho.net/
+      description: 技术博客与知识分享，涵盖 C++、Golang、DevOps 等内容
+    - name: 他说
+      url: https://090909.top/
+      description: 梁栋烨的博客网站。
+    - name: 初然忆
+      url: https://www.imcry.vip
+      description: 初心如初见，然忆似流年。
+    - name: 皓子的小站
+      url: https://howiehz.top
+      description: 互联网是一片海洋，网站犹如一座座孤岛漂浮在其上，唯有超链接将它们联系起来。而此处恰好就是一座小岛，欢迎访问皓子的小站。
+    - name: Mayx的博客
+      url: https://mabbs.github.io
+      description: Mayx's Home Page
+    - name: Vullfin's Blog
+      url: https://blog.vull.top/
+      description: 欢迎来到 Vullfin 的个人博客
+    - name: lcrworld’s blog
+      url: https://lcrworld.xyz
+      description: lcrworld的个人博客，分享文章与思考
+    - name: MmzMing的知识库
+      url: https://tblog.mmzhiku.xyz
+      description: 哈基米，南北绿豆
+    - name: FGHRSH 日记簿
+      url: https://www.fghrsh.net
+      description: 把喜欢的东西都记下来···
