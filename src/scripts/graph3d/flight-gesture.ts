@@ -56,7 +56,7 @@ export function flightGesture(
     if (
       e.timeStamp - press.start > 500 ||
       press.distance + Math.hypot(e.clientX - press.x, e.clientY - press.y) > (press.touch ? 9 : 5) ||
-      document.pointerLockElement !== (press.locked ? canvas : null) ||
+      (document.pointerLockElement ?? null) !== (press.locked ? canvas : null) ||
       pick(e, press.locked) !== press.node
     )
       return cancel();
@@ -70,7 +70,7 @@ export function flightGesture(
       !selected?.released ||
       e.button !== 0 ||
       e.defaultPrevented ||
-      document.pointerLockElement !== (selected.locked ? canvas : null)
+      (document.pointerLockElement ?? null) !== (selected.locked ? canvas : null)
     )
       return;
     if (selected.node) activate(selected.node);

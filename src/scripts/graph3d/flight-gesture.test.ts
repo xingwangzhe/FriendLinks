@@ -68,6 +68,7 @@ test("flight uses stable reticle or direct taps; drags, long presses and lock ch
     expect(locks).toBe(0);
     tap();
     expect(locks).toBe(1);
+    Reflect.deleteProperty(doc, "pointerLockElement"); // e.g. iOS Safari without the Pointer Lock API
     const touch = { clientX: 50, pointerType: "touch" };
     tap(touch);
     expect(opens).toBe(2);
