@@ -206,6 +206,17 @@ export function updateAllNodePositions(
   if (ctx.nodes.instanceColor) ctx.nodes.instanceColor.needsUpdate = true;
 }
 
+// Hover meshes keep their peak capacity. Every rebuild overwrites the live
+// prefix; discard pending ranges from previous hovers before the next frame.
+export function updateOverlayInstances(mesh: THREE.InstancedMesh, count: number) {
+  mesh.count = count;
+  const matrix = mesh.instanceMatrix;
+  matrix.clearUpdateRanges();
+  if (count === 0) return;
+  matrix.addUpdateRange(0, count * matrix.itemSize);
+  matrix.needsUpdate = true;
+}
+
 const nodeColor = new THREE.Color();
 
 export function setNodeColor(ctx: RenderContext, index: number, color: string, markUpdate = true) {

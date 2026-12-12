@@ -1,6 +1,6 @@
 import { describe, expect, mock, spyOn, test } from "bun:test";
 import * as THREE from "three/webgpu";
-import { animateCamera, dispose, zoomToFit, type RenderContext } from "./renderer";
+import { animateCamera, dispose, updateOverlayInstances, zoomToFit, type RenderContext } from "./renderer";
 
 function withAnimationClock(
   run: (clock: { advance: (time: number) => void; pending: Map<number, FrameRequestCallback> }) => void,
@@ -99,4 +99,21 @@ describe("camera animation lifecycle", () => {
       expect(context.requestRender).toHaveBeenCalledTimes(1);
     });
   });
+});
+
+test("a small overlay after a hub uploads only its rewritten matrices, not the peak buffer", () => {
+  const mesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 9600);
+  updateOverlayInstances(mesh, 9600);
+  updateOverlayInstances(mesh, 32);
+  expect(mesh.count).toBe(32);
+  expect(mesh.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 32 * 16 }]);
+  const version = mesh.instanceMatrix.version;
+  updateOverlayInstances(mesh, 0);
+  expect(mesh.instanceMatrix.version).toBe(version);
+  expect(mesh.instanceMatrix.updateRanges).toHaveLength(0);
+  updateOverlayInstances(mesh, 800);
+  expect(mesh.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 800 * 16 }]);
+  mesh.geometry.dispose();
+  mesh.material.dispose();
+  mesh.dispose();
 });

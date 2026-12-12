@@ -20,6 +20,7 @@ export interface InteractionContext {
   hoveredIndex: number | null;
   lastPickCandidateCount: number;
   pickAtCenter: () => GraphNode | null;
+  pickAtPointer: (event: MouseEvent) => GraphNode | null;
   setFlyMode: (enabled: boolean) => void;
   dispose: () => void;
 }
@@ -37,6 +38,7 @@ export function createInteraction(ctx: RenderContext, nodes: GraphNode[], maxNod
     onRightClick: null,
     hoveredIndex: null,
     lastPickCandidateCount: 0,
+    pickAtPointer: (event) => getNodeAtMouse(event, false, false),
     pickAtCenter: () => {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return null;
@@ -50,8 +52,7 @@ export function createInteraction(ctx: RenderContext, nodes: GraphNode[], maxNod
         [centerX, centerY - radius],
         [centerX, centerY + radius],
       ] as const;
-      let picked: GraphNode | null = null;
-      let bestScore = Infinity;
+      // Center first; all remaining offsets tie, so the first hit wins.
       let candidates = 0;
       for (const [x, y] of samples) {
         ix.mouse.x = (x / rect.width) * 2 - 1;
@@ -60,14 +61,11 @@ export function createInteraction(ctx: RenderContext, nodes: GraphNode[], maxNod
         const index = picker.pick(ix.raycaster);
         candidates += picker.lastCandidateCount;
         if (index === null || index >= nodes.length) continue;
-        const score = (x - centerX) ** 2 + (y - centerY) ** 2;
-        if (score < bestScore) {
-          bestScore = score;
-          picked = nodes[index];
-        }
+        ix.lastPickCandidateCount = candidates;
+        return nodes[index];
       }
       ix.lastPickCandidateCount = candidates;
-      return picked;
+      return null;
     },
     setFlyMode: (enabled) => {
       _isFlyMode = enabled;
@@ -103,12 +101,12 @@ export function createInteraction(ctx: RenderContext, nodes: GraphNode[], maxNod
   let lastCheck = -Infinity;
   const RAY_THROTTLE = 60; // ms
 
-  function getNodeAtMouse(event: MouseEvent, reuseHover = false): GraphNode | null {
+  function getNodeAtMouse(event: MouseEvent, reuseHover = false, center = _isFlyMode): GraphNode | null {
     const rect = ctx.renderer.domElement.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
     // 飞船模式下指针锁定，用屏幕中心代替鼠标坐标
-    const mx = _isFlyMode ? rect.width / 2 : event.clientX - rect.left;
-    const my = _isFlyMode ? rect.height / 2 : event.clientY - rect.top;
+    const mx = center ? rect.width / 2 : event.clientX - rect.left;
+    const my = center ? rect.height / 2 : event.clientY - rect.top;
     ix.mouse.x = (mx / rect.width) * 2 - 1;
     ix.mouse.y = -(my / rect.height) * 2 + 1;
     ix.raycaster.setFromCamera(ix.mouse, ctx.camera);
@@ -165,8 +163,7 @@ export function createInteraction(ctx: RenderContext, nodes: GraphNode[], maxNod
 
   // ── Click ──
   function handleClick(event: MouseEvent) {
-    // Mouse buttons exclusively control pointer lock and orientation in flight.
-    // Never open a site because the reticle happened to rest on a node.
+    // Flight activation separately verifies the whole pointer gesture.
     if (_isFlyMode) return;
     const node = getNodeAtMouse(event);
     if (node) ix.onClick?.(node);

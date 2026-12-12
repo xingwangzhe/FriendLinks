@@ -74,8 +74,15 @@ test("indexed picking preserves hover, clicks, fly-center targeting and cleans u
     expect(rightClicked).toEqual([node]);
 
     ix.setFlyMode(true);
-    expect(ix.pickAtCenter()).toBe(node);
-    expect(ix.lastPickCandidateCount).toBeGreaterThan(0);
+    const centerSpy = spyOn(InstancedNodePicker.prototype, "pick");
+    try {
+      expect(ix.pickAtCenter()).toBe(node);
+      expect(centerSpy).toHaveBeenCalledTimes(1);
+      expect(ix.lastPickCandidateCount).toBeGreaterThan(0);
+      expect(ix.pickAtPointer({ clientX: 20, clientY: 30 } as MouseEvent)).toBeNull();
+    } finally {
+      centerSpy.mockRestore();
+    }
     dispatch("click", 20, 30);
     dispatch("mousedown", 20, 30, 1);
     dispatch("auxclick", 20, 30, 1);
@@ -198,7 +205,7 @@ test("unchanged hover rays reuse exact picks while camera, scale, clip and layer
   }
 });
 
-test("flight mouse activation is suppressed while orbit interactions still use the pointer", () => {
+test("bare clicks cannot bypass flight gesture verification; orbit still uses physical coordinates", () => {
   class Canvas extends EventTarget {
     getBoundingClientRect() {
       return { left: 0, top: 0, width: 1000, height: 1000 };

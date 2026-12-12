@@ -21,9 +21,11 @@ import {
   setNodeColor,
   updateAllNodePositions,
   updateLinkPositions,
+  updateOverlayInstances,
   type NodeState,
   type RenderContext,
 } from "./renderer";
+import { flightGesture, siteUrl } from "./flight-gesture";
 import { createInteraction } from "./interaction";
 import { createCsrPathfinder, findShortestPath } from "./pathfinder";
 import {
@@ -1155,6 +1157,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
   let lastFrameTime = 0;
   let lastAutoHover = -Infinity;
   const cameraUp = new THREE.Vector3();
+  const lastLabelPosition = new THREE.Vector3(Infinity, Infinity, Infinity);
   const lastCameraPosition = new THREE.Vector3(Infinity, Infinity, Infinity);
   const lastCameraQuaternion = new THREE.Quaternion();
   const fpsDisplay = document.createElement("div");
@@ -1201,23 +1204,26 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
         labelsDirty = true;
         if (!isFlyMode) moving = true;
       }
+      let updateFade = !lastLabelPosition.equals(ctx.camera.position) || !labelGroup.visible;
       labelGroup.visible = labelShow.value && !focusedId;
       if (labelsDirty || labelsPending) {
         if (now - lastLabelScan >= 150) {
           if (labelScanTimer !== null) clearTimeout(labelScanTimer);
           labelScanTimer = null;
           labelsPending = ensureLabels();
+          updateFade = true;
           lastLabelScan = now;
           labelsDirty = false;
         }
       }
-      // Reposition sprites only on a changed camera; quaternion catches orbit/roll in place.
-      {
+      // Distance fade only depends on position, not rotation, hover or overlay edits.
+      if (updateFade && labelGroup.visible) {
+        lastLabelPosition.copy(ctx.camera.position);
         for (const child of labelGroup.children) {
           const sprite = child as THREE.Sprite,
             np = (sprite as any)._nodePos;
           const dist = labelPoint.set(np.x, np.y, np.z).distanceTo(ctx.camera.position);
-          sprite.visible = labelShow.value && !focusedId && dist < LABEL_MAX_FADE_START;
+          sprite.visible = dist < LABEL_MAX_FADE_START;
           sprite.material.opacity = Math.max(
             0,
             Math.min(1, (LABEL_MAX_FADE_START - dist) / (LABEL_MAX_FADE_START - LABEL_FADE_FULL)),
@@ -1304,17 +1310,17 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
 
   // 左键 → 打开邻居 URL
   ctx.renderer.domElement.addEventListener("click", (event: MouseEvent) => {
-    if (isFlyMode && document.pointerLockElement !== ctx.renderer.domElement) return;
+    if (isFlyMode) return;
     const sprite = hitTestNeighborSprite(event);
     if (sprite && (sprite as any)._neighborUrl) {
       event.stopImmediatePropagation();
-      window.open((sprite as any)._neighborUrl, "_blank");
+      openSite((sprite as any)._neighborUrl);
     }
   });
 
   // 右键 → 聚焦邻居节点
   ctx.renderer.domElement.addEventListener("contextmenu", (event: MouseEvent) => {
-    if (isFlyMode && document.pointerLockElement !== ctx.renderer.domElement) return;
+    if (isFlyMode) return;
     const sprite = hitTestNeighborSprite(event);
     if (sprite && (sprite as any)._neighborId) {
       event.preventDefault();
@@ -1421,8 +1427,8 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
         count++;
       }
     }
-    halo.count = core.count = count;
-    halo.instanceMatrix.needsUpdate = core.instanceMatrix.needsUpdate = true;
+    updateOverlayInstances(halo, count);
+    updateOverlayInstances(core, count);
     overlayGroup.visible = count > 0;
   }
 
@@ -1460,9 +1466,10 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
         d.textContent = n.desc;
         content.appendChild(d);
       }
-      if (n.url) {
+      const href = siteUrl(n.url);
+      if (href) {
         const a = document.createElement("a");
-        a.href = n.url;
+        a.href = href;
         a.target = "_blank";
         a.rel = "noopener";
         a.textContent = n.url;
@@ -1489,12 +1496,17 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     { capture: true },
   );
 
+  function openSite(value: unknown) {
+    const href = siteUrl(value);
+    if (href) window.open(href, "_blank", "noopener,noreferrer");
+  }
+
   interaction.onClick = (n: any) => {
     if ((window as any).__touchLongPress) return;
-    if (n.url) window.open(n.url, "_blank");
+    openSite(n.url);
   };
   interaction.onMiddleClick = (n: any) => {
-    if (n.url) window.open(n.url, "_blank", "noopener,noreferrer");
+    openSite(n.url);
   };
   interaction.onRightClick = (n: any) => {
     if (focusedId === n.id) {
@@ -1607,6 +1619,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
   let flyOnKeyDown: ((e: KeyboardEvent) => void) | null = null;
   let flyOnKeyUp: ((e: KeyboardEvent) => void) | null = null;
   let flyOnMouseMove: ((e: MouseEvent) => void) | null = null;
+  let stopFlightGesture: (() => void) | undefined;
   let flyOnBlur: (() => void) | null = null;
   let autoHoverId: string | null = null;
   let pointerLockError: string | null = null;
@@ -1618,8 +1631,8 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
       status.textContent =
         message ||
         (document.pointerLockElement === ctx.renderer.domElement
-          ? "鼠标已锁定 · 移动鼠标转向 · Esc 释放后暂停飞行"
-          : "点击宇宙画面锁定鼠标；WASD 只负责平移");
+          ? "准星瞄准星球后单击访问 · Esc 释放鼠标"
+          : "点星球访问 · 点空白锁定鼠标 · 触屏滑动转向");
   }
 
   function createCrosshair(): HTMLElement {
@@ -1682,7 +1695,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
   async function flyReLock() {
     if (!isFlyMode || disposed || !ctx.renderer.domElement.isConnected || document.pointerLockElement) return;
     if (!ctx.renderer.domElement.requestPointerLock) {
-      updatePointerLockStatus("当前浏览器不支持鼠标锁定，请使用轨道模式浏览");
+      updatePointerLockStatus("轻点星球访问 · 触屏滑动转向");
       return;
     }
     try {
@@ -1727,13 +1740,14 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
         descEl.textContent = bestNode.desc;
         content.appendChild(descEl);
       }
-      if (bestNode.url) {
+      const href = siteUrl(bestNode.url);
+      if (href) {
         const urlEl = document.createElement("div");
         const a = document.createElement("a");
-        a.href = bestNode.url;
+        a.href = href;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.textContent = bestNode.url;
+        a.textContent = href;
         a.className = "link link-primary text-xs break-all";
 
         urlEl.appendChild(a);
@@ -1766,7 +1780,18 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     ctx.controls.enabled = false;
     rollVelocity = 0;
     document.addEventListener("pointerlockchange", onPointerLockChange);
-    ctx.renderer.domElement.addEventListener("click", flyReLock);
+    stopFlightGesture = flightGesture(
+      ctx.renderer.domElement,
+      (event, locked) => (locked ? interaction.pickAtCenter() : interaction.pickAtPointer(event)),
+      (dx, dy) => {
+        if (applyFlightLook(ctx.camera, dx, dy)) {
+          labelsDirty = true;
+          requestRender();
+        }
+      },
+      (node) => interaction.onClick?.(node),
+      flyReLock,
+    );
     // 切换旋转顺序前保存朝向，避免视觉闪烁
     const savedQuat = ctx.camera.quaternion.clone();
     ctx.camera.rotation.order = "YXZ";
@@ -1801,7 +1826,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     const flyBtn = document.getElementById("fly-toggle");
     if (flyBtn) flyBtn.textContent = "🌐 球幕模式";
     updatePointerLockStatus();
-    void flyReLock();
+    if (!window.matchMedia("(pointer: coarse)").matches) void flyReLock();
   }
 
   function exitFlyMode() {
@@ -1818,7 +1843,8 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     if (flyOnKeyUp) document.removeEventListener("keyup", flyOnKeyUp);
     if (flyOnMouseMove) ctx.renderer.domElement.removeEventListener("mousemove", flyOnMouseMove);
     if (flyOnBlur) window.removeEventListener("blur", flyOnBlur);
-    ctx.renderer.domElement.removeEventListener("click", flyReLock);
+    stopFlightGesture?.();
+    stopFlightGesture = undefined;
     flyOnKeyDown = flyOnKeyUp = flyOnMouseMove = flyOnBlur = null;
     document.removeEventListener("pointerlockchange", onPointerLockChange);
     try {
