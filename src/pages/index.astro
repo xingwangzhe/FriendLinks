@@ -276,7 +276,7 @@ friends:
           const safe = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[c] ?? c));
 		          const sd = data.sixDegrees;
 		          const dist = sd?.edgeDistanceDistribution || {};
-		          const distEntries = Object.entries(dist).sort(([a],[b])=>Number(a)-Number(b));
+		          const distEntries = Object.entries(dist).filter(([, count]) => count > 0).sort(([a],[b])=>Number(a)-Number(b));
 		          const maxVal = Math.max(...distEntries.map(([,c])=>Number(c)), 1);
 		          const cd = sd?.compSizeDistribution || [];
 		          const maxCompCnt = Math.max(...cd.map(b => b.count), 1);

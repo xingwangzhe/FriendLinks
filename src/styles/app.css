@@ -553,6 +553,10 @@
   .fly-hud .fly-hud-key {
     display: none;
   }
+  .path-search-wrap input,
+  .np-search input {
+    font-size: 16px;
+  }
   .fly-hud-exit,
   .menu-toggle,
   .app-panel-close,
