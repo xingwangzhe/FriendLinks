@@ -44,5 +44,14 @@ jobs:
           restore-keys: |
             friendlinks-build-${{ runner.os }}-
 
-      - name: Build
+      - name: Lint, type-check, and test
+        run: |
+          bun run lint
+          bun run check
+          bun test
+
+      - name: Build the full graph
         run: bun run build
+
+      - name: Verify graph and asset contracts
+        run: bun scripts/verify-build-output.ts dist
