@@ -1,3 +1,4 @@
+import { create, insert, search } from "@orama/orama";
 import { yieldToMainThread } from "./ui/yield-to-main";
 
 export interface SearchNode {
@@ -39,12 +40,14 @@ export function buildSearchText(name: string, url: string, description: string) 
 }
 
 /** Call only on first nonempty search; no database or timers exist before this call. */
-export async function createGraphSearchIndex(nodes: readonly SearchNode[], isActive: () => boolean = () => true) {
+export async function createGraphSearchIndex(
+  nodes: readonly SearchNode[],
+  isActive: () => boolean = () => true,
+  cooperative = true,
+) {
   const assertActive = () => {
     if (!isActive()) throw new DOMException("Graph was disposed", "AbortError");
   };
-  assertActive();
-  const { create, insert, search } = await import("@orama/orama");
   assertActive();
   // Only BM25 ranking is used. Property-sort indexes are never queried.
   const database = create({
@@ -76,7 +79,8 @@ export async function createGraphSearchIndex(nodes: readonly SearchNode[], isAct
       searchText: buildSearchText(node.name || id, node.url || "", node.desc || ""),
     });
     if (insertion instanceof Promise) await insertion;
-    if (++insertedCount % 128 === 0) await yieldToMainThread();
+    insertedCount++;
+    if (cooperative && insertedCount % 128 === 0) await yieldToMainThread();
   }
   assertActive();
   return {

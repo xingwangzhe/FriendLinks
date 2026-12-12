@@ -168,9 +168,9 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
   }
 
   async function buildSearchIndex() {
-    const { createGraphSearchIndex } = await import("../graph-search");
+    const { openGraphSearch } = await import("../graph-search-client");
     assertSearchActive();
-    return createGraphSearchIndex(nodes, () => !disposed);
+    return openGraphSearch(nodes, lazyAbort.signal);
   }
 
   function getSearchIndex() {
