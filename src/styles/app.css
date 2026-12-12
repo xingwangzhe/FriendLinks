@@ -219,6 +219,10 @@
   gap: 4px;
 }
 .np-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   min-height: 32px;
   padding-inline: 8px;
   border: 1px solid var(--color-base-300);
@@ -226,6 +230,9 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+.np-filter-count {
+  font-weight: 650;
 }
 .np-filter[aria-pressed="true"] {
   border-color: var(--color-primary);
@@ -327,6 +334,19 @@
 @media (max-width: 640px) {
   #panel-shell-neighbor-panel {
     width: auto;
+  }
+  .np-filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .np-filter {
+    flex-direction: column;
+    gap: 1px;
+    padding-inline: 2px;
+    line-height: 1.15;
+  }
+  .np-node-name {
+    margin-block: 8px;
   }
 }
 @media (pointer: coarse) {

@@ -740,7 +740,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     let categories: Categories = { mutual: [], outgoing: [], incoming: [] };
     let total = 0;
     let active: Relationship | "all" = "all";
-    const filterButtons = new Map<Relationship | "all", HTMLButtonElement>();
+    const filterButtons = new Map<Relationship | "all", { button: HTMLButtonElement; number: HTMLElement }>();
     const stageFilters: ReadonlyArray<[Relationship | "all", string]> = [["all", "全部"], ...relationships];
     for (const [key, title] of stageFilters) {
       const button = document.createElement("button");
@@ -751,9 +751,13 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
         render();
         list.closest(".app-panel-body")?.scrollTo({ top: 0 });
       });
+      const label = document.createElement("span");
+      label.textContent = title;
+      const number = document.createElement("span");
+      number.className = "np-filter-count";
+      button.append(label, number);
       filters.appendChild(button);
-      filterButtons.set(key, button);
-      button.dataset.label = title;
+      filterButtons.set(key, { button, number });
     }
 
     function render() {
@@ -780,9 +784,9 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
         output.appendChild(group);
       }
       count.textContent = query || active !== "all" ? `${visible} / ${total} 个关联站点` : `${total} 个关联站点`;
-      for (const [key, button] of filterButtons) {
+      for (const [key, { button, number }] of filterButtons) {
         button.setAttribute("aria-pressed", String(key === active));
-        button.textContent = `${button.dataset.label} ${key === "all" ? total : categories[key].length}`;
+        number.textContent = String(key === "all" ? total : categories[key].length);
       }
       if (!visible) {
         const empty = document.createElement("p");
@@ -1165,10 +1169,14 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
   const lastLabelPosition = new THREE.Vector3(Infinity, Infinity, Infinity);
   const lastCameraPosition = new THREE.Vector3(Infinity, Infinity, Infinity);
   const lastCameraQuaternion = new THREE.Quaternion();
-  const fpsDisplay = document.createElement("div");
-  fpsDisplay.style.cssText =
-    "position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:10000;background:rgba(0,0,0,0.7);color:#0f0;padding:4px 8px;border-radius:4px;font:12px monospace;pointer-events:none;";
-  container.appendChild(fpsDisplay);
+  const fpsDisplay =
+    new URLSearchParams(window.location.search).get("debug") === "fps" ? document.createElement("div") : null;
+  if (fpsDisplay) {
+    fpsDisplay.setAttribute("aria-hidden", "true");
+    fpsDisplay.style.cssText =
+      "position:absolute;bottom:8px;left:8px;background:#000b;color:#0f0;padding:4px 8px;font:12px monospace;border-radius:4px;z-index:19;pointer-events:none";
+    container.appendChild(fpsDisplay);
+  }
   let fpsFrames = 0,
     fpsSince = performance.now();
   function hasFlightControlInput() {
@@ -1258,7 +1266,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
       ctx.renderer.render(ctx.scene, ctx.camera);
       renderCpuMs = performance.now() - renderStart;
       perfStats.frames++;
-      fpsFrames++;
+      if (fpsDisplay) fpsFrames++;
       // Label creation is spread over small batches. A deferred task wakes the
       // next batch without redrawing identical GPU frames while waiting for it.
       if ((labelsDirty || labelsPending) && labelScanTimer === null) {
@@ -1272,12 +1280,14 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
       }
       const continuing = moving || flightActive();
       if (!continuing) {
-        fpsDisplay.textContent = `空闲停绘 | nodes:${nodes.length} | labels:${labelGroup.children.length}`;
+        if (fpsDisplay)
+          fpsDisplay.textContent = `空闲停绘 | nodes:${nodes.length} | labels:${labelGroup.children.length}`;
         fpsFrames = 0;
         fpsSince = now;
         lastFrameTime = 0;
-      } else if (now - fpsSince >= 1000) {
-        fpsDisplay.textContent = `FPS:${Math.round((fpsFrames * 1000) / (now - fpsSince))} | nodes:${nodes.length} | labels:${labelGroup.children.length}`;
+      } else if (fpsDisplay && now - fpsSince >= 1000) {
+        if (fpsDisplay)
+          fpsDisplay.textContent = `FPS:${Math.round((fpsFrames * 1000) / (now - fpsSince))} | nodes:${nodes.length} | labels:${labelGroup.children.length}`;
         fpsFrames = 0;
         fpsSince = now;
       }
@@ -1935,7 +1945,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     document.getElementById("fly-crosshair")?.remove();
     disposeRenderer(ctx);
     ctx.renderer.domElement.remove();
-    fpsDisplay.remove();
+    fpsDisplay?.remove();
     if (window.__graphApi === api) delete window.__graphApi;
     if (disposeActiveGraph === disposeGraph) disposeActiveGraph = null;
   }
