@@ -307,20 +307,27 @@ type SearchResult = { id: string; name: string; url?: string };
   }
 })();
 
-// 移动端菜单切换
+// 移动端菜单：状态与视觉同步，选择动作后让出画布。
 const menuToggle = document.getElementById("menu-toggle");
-if (menuToggle) {
-  menuToggle.addEventListener("click", () => {
-    const group = document.querySelector(".top-buttons-group");
-    if (group) {
-      group.classList.toggle("open");
-    }
-  });
-  // 点击菜单外关闭
+const siteActions = document.getElementById("site-actions");
+if (menuToggle && siteActions) {
+  const setMenuOpen = (open: boolean) => {
+    siteActions.classList.toggle("open", open);
+    menuToggle.setAttribute("aria-expanded", String(open));
+  };
+  menuToggle.addEventListener("click", () => setMenuOpen(!siteActions.classList.contains("open")));
   document.addEventListener("click", (e) => {
-    const group = document.querySelector(".top-buttons-group");
-    if (group && group.classList.contains("open") && !(e.target as HTMLElement).closest(".top-buttons")) {
-      group.classList.remove("open");
+    if (
+      siteActions.classList.contains("open") &&
+      e.target instanceof Element &&
+      (!e.target.closest(".top-buttons") || e.target.closest("#site-actions button"))
+    )
+      setMenuOpen(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && siteActions.classList.contains("open")) {
+      setMenuOpen(false);
+      menuToggle.focus();
     }
   });
 }

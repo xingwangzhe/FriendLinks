@@ -104,7 +104,6 @@
   background: color-mix(in srgb, var(--color-base-200) 94%, black 6%);
   color: var(--color-base-content);
   box-shadow: 0 24px 70px color-mix(in srgb, black 55%, transparent);
-  backdrop-filter: blur(20px) saturate(1.2);
 }
 .app-panel[open] {
   display: flex;
@@ -347,13 +346,12 @@
   border: 1px solid color-mix(in srgb, var(--color-primary) 14%, transparent);
   border-radius: 999px;
   color: color-mix(in srgb, var(--color-base-content) 58%, transparent);
-  background: color-mix(in srgb, var(--color-base-100) 58%, transparent);
+  background: color-mix(in srgb, var(--color-base-100) 94%, transparent);
   box-shadow: 0 8px 32px color-mix(in srgb, black 24%, transparent);
   font-size: 11px;
   line-height: 1.5;
   pointer-events: none;
   user-select: none;
-  backdrop-filter: blur(8px);
 }
 .fly-hud[hidden] {
   display: none;
@@ -371,12 +369,15 @@
   text-align: center;
 }
 .fly-hud-exit {
+  pointer-events: auto;
+  cursor: pointer;
+  padding-inline: 6px;
   color: var(--color-warning);
   font-weight: 800;
   text-shadow: 0 0 12px color-mix(in srgb, var(--color-warning) 55%, transparent);
 }
 .fly-hud-status {
-  color: color-mix(in srgb, var(--color-base-content) 42%, transparent);
+  color: color-mix(in srgb, var(--color-base-content) 78%, transparent);
   font-size: 10px;
 }
 #stats-content .card {
@@ -485,4 +486,47 @@
   max-width: min(320px, calc(100vw - 16px));
   overflow: hidden;
   font-size: 13px;
+}
+
+@media (pointer: coarse) {
+  .fly-hud {
+    align-items: center;
+    padding-block: 2px;
+    font-size: 12px;
+  }
+  .fly-hud .fly-hud-key {
+    display: none;
+  }
+  .fly-hud-exit,
+  .menu-toggle,
+  .app-panel-close,
+  #graph-search-clear {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .top-buttons {
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+  }
+  .menu-toggle {
+    display: block;
+  }
+  .top-buttons-group:not(.open) {
+    display: none;
+  }
+  .top-buttons-group {
+    max-width: min(270px, 60vw);
+    max-height: calc(100dvh - 62px);
+    overflow: auto;
+    padding: 8px;
+    border-radius: 8px;
+    background: var(--card-bg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-panel[open] {
+    animation: none;
+  }
 }

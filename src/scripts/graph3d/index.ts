@@ -1632,7 +1632,9 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
         message ||
         (document.pointerLockElement === ctx.renderer.domElement
           ? "准星瞄准星球后单击访问 · Esc 释放鼠标"
-          : "点星球访问 · 点空白锁定鼠标 · 触屏滑动转向");
+          : window.matchMedia("(pointer: coarse)").matches
+            ? "轻点星球访问 · 滑动转向"
+            : "点星球访问 · 点空白锁定鼠标");
   }
 
   function createCrosshair(): HTMLElement {
@@ -1824,7 +1826,10 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     if (hud) hud.hidden = false;
     // 同步按钮文字
     const flyBtn = document.getElementById("fly-toggle");
-    if (flyBtn) flyBtn.textContent = "🌐 球幕模式";
+    if (flyBtn) {
+      flyBtn.textContent = "🌐 球幕模式";
+      flyBtn.setAttribute("aria-pressed", "true");
+    }
     updatePointerLockStatus();
     if (!window.matchMedia("(pointer: coarse)").matches) void flyReLock();
   }
@@ -1859,7 +1864,10 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     interaction.setFlyMode(false);
     // 同步按钮文字
     const flyBtn = document.getElementById("fly-toggle");
-    if (flyBtn) flyBtn.textContent = "🚀 飞船模式";
+    if (flyBtn) {
+      flyBtn.textContent = "🚀 飞船模式";
+      flyBtn.setAttribute("aria-pressed", "false");
+    }
     document.body.style.cursor = "";
   }
 

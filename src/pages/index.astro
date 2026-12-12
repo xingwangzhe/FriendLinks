@@ -86,9 +86,9 @@ export const prerender = true;
     </div>
 
     <div class="top-buttons">
-      <button id="menu-toggle" class="btn btn-sm top-button menu-toggle" aria-label="菜单" title="菜单" >☰</button>
-      <div class="top-buttons-group">
-        <button id="fly-toggle"  aria-label="切换飞船模式" class="btn btn-sm">🚀 飞船模式</button>
+      <button id="menu-toggle" aria-controls="site-actions" aria-expanded="false" class="btn btn-sm top-button menu-toggle" aria-label="菜单" title="菜单" >☰</button>
+      <div id="site-actions" class="top-buttons-group">
+        <button id="fly-toggle" aria-pressed="false" aria-label="切换飞船模式" class="btn btn-sm">🚀 飞船模式</button>
         <button id="about-toggle"  aria-label="关于项目" class="btn btn-sm">关于</button>
         <button id="stats-toggle"  aria-label="查看统计信息" class="btn btn-sm">📊统计信息</button>
         <button id="opacity-toggle"  aria-label="控制面板" class="btn btn-sm">控制面板</button>
@@ -98,16 +98,16 @@ export const prerender = true;
       </div>
     </div>
 
-    <!-- 飞船模式 HUD：只保留底部淡文字，不拦截画面指针 -->
-    <div id="fly-hud" class="fly-hud" hidden role="status" aria-live="polite">
-      <span>鼠标转向</span>
-      <span><kbd>WASD</kbd> 平移</span>
-      <span><kbd>R</kbd>/<kbd>F</kbd> 升降</span>
-      <span><kbd>Q</kbd>/<kbd>E</kbd> 横滚</span>
-      <span><kbd>Shift</kbd> 加速</span>
-      <span><kbd>Space</kbd> 自动前进 <span id="fly-autopilot-status">OFF</span></span>
-      <span class="fly-hud-exit"><kbd>X</kbd> 退出飞船模式</span>
-      <span id="fly-pointer-status" class="fly-hud-status">点击宇宙画面锁定鼠标；WASD 只负责平移</span>
+    <!-- 飞船模式 HUD 仅退出按钮接收指针；其余区域允许操作画布 -->
+    <div id="fly-hud" class="fly-hud" hidden>
+      <span class="fly-hud-key">鼠标转向</span>
+      <span class="fly-hud-key"><kbd>WASD</kbd> 平移</span>
+      <span class="fly-hud-key"><kbd>R</kbd>/<kbd>F</kbd> 升降</span>
+      <span class="fly-hud-key"><kbd>Q</kbd>/<kbd>E</kbd> 横滚</span>
+      <span class="fly-hud-key"><kbd>Shift</kbd> 加速</span>
+      <span class="fly-hud-key"><kbd>Space</kbd> 自动前进 <span id="fly-autopilot-status">OFF</span></span>
+      <button type="button" id="fly-exit" class="fly-hud-exit"><kbd class="fly-hud-key">X</kbd> 退出飞船</button>
+      <span id="fly-pointer-status" class="fly-hud-status" role="status">点星球访问</span>
     </div>
 
     <!-- 统计弹窗 -->
@@ -429,15 +429,9 @@ friends:
 
 	        // 飞船模式切换
 	        const flyBtn = document.getElementById("fly-toggle");
-	        if (flyBtn) {
-	          flyBtn.addEventListener("click", () => {
-	            const api = window.__graphApi;
-	            if (api && api.toggleFlightMode) {
-	              const isFly = api.toggleFlightMode();
-	              flyBtn.textContent = isFly ? "🌐 球幕模式" : "🚀 飞船模式";
-	            }
-	          });
-	        }
+	        const toggleFlight = () => window.__graphApi?.toggleFlightMode?.();
+	        flyBtn?.addEventListener("click", toggleFlight);
+	        document.getElementById("fly-exit")?.addEventListener("click", toggleFlight);
 
 	        // 全屏模式切换
 	        const fsBtn = document.getElementById("fullscreen-toggle");
