@@ -190,8 +190,17 @@ async function verifyAssetReferences(directory: string) {
     // Covers HTML attributes, static/dynamic imports, Vite preload lists, new URL(), and quoted CSS URLs.
     for (const match of content.matchAll(
       /["'`(]([^\s"'`(){};]+\.(?:js|css|wasm|bin|svg)(?:[?#][^\s"'`(){};]*)?)(?=["'`)])/g,
-    ))
-      await check(file, match[1]);
+    )) {
+      // zstd-wasm 0.0.28 uses zstd.wasm as the Emscripten logical module name.
+      // It feeds the bytes fetched from the explicit, Vite-emitted URL in the same file.
+      if (match[1] === "zstd.wasm" && /(?:^|\/)index\.web\.[^/]+\.js$/.test(file)) {
+        const emitted = content.match(/new URL\([`"' ]+(\/_astro\/zstd\.[a-zA-Z0-9_-]+\.wasm)[`"']/)?.[1];
+        assert(emitted, `No emitted Zstd WASM fetch URL in ${file}`);
+        await check(file, emitted);
+      } else {
+        await check(file, match[1]);
+      }
+    }
     // CSS also permits unquoted URLs, including assets such as fonts.
     if (file.endsWith(".css"))
       for (const match of content.matchAll(/\burl\(\s*(?:"([^"]*)"|'([^']*)'|([^"'()\s]+))\s*\)/g))

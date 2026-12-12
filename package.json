@@ -16,10 +16,10 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "dev": "bunx --bun astro@latest dev",
+    "dev": "bun --bun astro dev",
     "build": "bun scripts/build.ts",
     "build:filter": "bun scripts/build.ts --filter",
-    "preview": "bunx --bun astro@latest preview",
+    "preview": "bun --bun astro preview",
     "lint": "oxlint src/ && tsc --noEmit",
     "fmt": "oxfmt src/ links/ --write",
     "fmt-check": "oxfmt src/ links/ --check",

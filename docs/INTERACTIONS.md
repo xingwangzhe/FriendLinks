@@ -55,7 +55,7 @@ index.astro: 选择起点/终点 → checkBothSelected()
 | `stepPathPrev()`                  | —                | `boolean`                                         | 上一步，更新颜色与相机                                            |
 | `clearPath()`                     | —                | `void`                                            | 清除路径并恢复背景连线                                            |
 | `getPathInfo()`                   | —                | `{path,totalSteps,currentStep,currentId} \| null` | 获取当前路径状态                                                  |
-| `getGraphData()`                  | —                | `{nodes, links}`                                  | 获取当前图实例的数据；dev 使用抽样数据                            |
+| `getGraphData()`                  | —                | `{nodes, links}`                                  | 获取当前图实例的数据；dev 默认全量                            |
 | `updateLinkOpacity(v)`            | `number`         | `void`                                            | 更新并保存背景连线透明度，请求绘制                                |
 | `loadBezierLazy()`                | —                | `Promise<void>`                                   | 提前触发曲线数据加载                                              |
 | `getPerformanceStats()`           | —                | 计数对象                                          | 查询绘制、标签、场景对象和缓冲占用，见 [性能验证](PERFORMANCE.md) |
@@ -117,4 +117,4 @@ index.astro: 选择起点/终点 → checkBothSelected()
 
 悬停与飞船瞄准提示统一使用暗色 daisyUI `card`，显示站名、描述和网址。球幕悬停提示额外显示「中键在新标签页打开网站」，中键会保留当前视角；飞船模式鼠标仍只负责锁定与转向，不打开节点。长网址换行，描述最多四行；提示不拦截鼠标，保留场景点击和拖动。
 
-开发验证使用 `bun run dev` 的抽样数据，在系统浏览器检查交互并保留标签页；运行 `bun run lint`、`bun test`、`bun run check` 与改动文件格式检查。开发模式会清理旧 Service Worker 缓存。未经用户明确授权，不执行生产构建、全库 BFS、提交或推送。
+开发验证使用 `bun run dev` 的全量数据，在系统浏览器检查交互并保留标签页；运行 `bun run lint`、`bun test`、`bun run check` 与改动文件格式检查。开发模式会清理旧 Service Worker 缓存。本机可运行生产构建和全量 BFS。未经授权不得推送。

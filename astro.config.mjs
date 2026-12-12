@@ -6,7 +6,7 @@ import { blacklistGuard } from "./src/integrations/blacklist.ts";
 // https://astro.build/config
 
 // DEV 正式站点抽样上限；0 表示全量。启动环境变量 DEV_SAMPLE_SIZE 优先。
-const DEV_SAMPLE_SIZE = 100;
+const DEV_SAMPLE_SIZE = 0;
 const rawDevSampleSize = process.env.DEV_SAMPLE_SIZE ?? DEV_SAMPLE_SIZE;
 const devSampleSize = Number(rawDevSampleSize);
 if (

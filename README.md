@@ -181,7 +181,7 @@ links/**/*.yml（排除保留目录 links/unverified/）
 
 ## 本地开发
 
-项目使用 **Bun** 管理依赖和运行 Astro。开发与预览脚本通过 `bunx --bun astro@latest` 启动；生产构建由 `scripts/build.ts` 调用锁文件安装的 Astro，并输出 Astro、后处理和总耗时，均使用 Bun 运行时。
+项目使用 **Bun** 管理依赖和运行 Astro。开发与预览脚本使用锁定版本的 Astro；生产构建由 `scripts/build.ts` 调用锁文件安装的 Astro，并输出 Astro、后处理和总耗时，均使用 Bun 运行时。
 
 ```bash
 # 安装依赖
@@ -208,7 +208,7 @@ bun run fmt
 
 ### dev 正式站点数量
 
-在 `astro.config.mjs` 顶部调整 `DEV_SAMPLE_SIZE`（默认 `100`），或在启动时用同名环境变量覆盖：
+在 `astro.config.mjs` 顶部调整 `DEV_SAMPLE_SIZE`（默认 `0`，全量），或在启动时用同名环境变量覆盖：
 
 ```bash
 DEV_SAMPLE_SIZE=100 bun run dev  # 抽样最多 100 个正式站点
@@ -319,6 +319,6 @@ types/                       # TypeScript 类型定义
 
 飞船模式只使用底部 HUD：半透明淡文字、`pointer-events: none`、不获取焦点；`X` 使用高亮提示退出。
 
-开发验证使用 `bun run dev` 的抽样数据，运行 `bun run lint`、`bun test`、`bun run verify:controls` 与改动文件格式检查；浏览器验收覆盖中键悬停提示、面板开关、鼠标只转向、WASD/RF 位移、Shift 加速、Q/E 横滚、X 退出水平恢复、速度滑块和静止停绘。开发模式会清理本项目旧 Service Worker 缓存，避免加载过期控件代码。不得以生产构建替代 dev 检查。
+开发验证使用 `bun run dev` 的全量数据，运行 `bun run lint`、`bun test`、`bun run verify:controls` 与改动文件格式检查；浏览器验收覆盖中键悬停提示、面板开关、鼠标只转向、WASD/RF 位移、Shift 加速、Q/E 横滚、X 退出水平恢复、速度滑块和静止停绘。开发模式会清理本项目旧 Service Worker 缓存，避免加载过期控件代码。生产产物与开发模式都可用于验证，最终统计及性能对照必须使用全量数据。
 
 界面固定使用 daisyUI 暗色主题，与宇宙背景一致，不提供亮色模式或主题切换入口；系统浅色偏好及历史 `colorTheme` 本地设置均不影响页面。

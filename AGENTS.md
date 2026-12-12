@@ -365,7 +365,7 @@ site:
 
 **本项目强制使用 Bun**
 
-Astro 的 `dev`、`build`、`preview` 脚本使用 `bunx --bun astro@latest`，强制以 Bun 运行；`@latest` 可能高于锁文件版本。CI 使用最新版 Bun，不再单独安装 Node.js。`@types/bun` 已作为开发依赖安装，`@types/node` 保留用于兼容 API。
+Astro 的 `dev`、`build`、`preview` 脚本都在 Bun 下运行锁文件安装的 Astro。CI 使用最新版 Bun，不再单独安装 Node.js。`@types/bun` 已作为开发依赖安装，`@types/node` 保留用于兼容 API。
 
 2026-10-02 更新记录：Astro 7.3.5、Three.js 0.186.1、oxlint 1.86.0、oxfmt 0.71.0、`@types/node` 26.6.4、`@types/bun` 1.4.2。`@xingwangzhe/bfs-rs` 和 `@xingwangzhe/force-rs` 均为 0.2.2。实际版本以 `package.json` 与 `bun.lock` 为准。
 
@@ -380,7 +380,7 @@ bun run fmt          # 代码格式化
 
 ### dev 数据数量
 
-在 `astro.config.mjs` 顶部配置 `DEV_SAMPLE_SIZE`，默认 100；启动环境变量同名覆盖（如 `DEV_SAMPLE_SIZE=500 bun run dev`）。0 表示全量，仅接受非负安全整数，修改后重启。它限制正式站点抽样数，友链目标可能增加实际星球数；生产构建仍为全量。详见 `docs/DEV.md`。
+在 `astro.config.mjs` 顶部配置 `DEV_SAMPLE_SIZE`，默认 0（全量）；启动环境变量同名覆盖（如 `DEV_SAMPLE_SIZE=500 bun run dev`）。0 表示全量，仅接受非负安全整数，修改后重启。它限制正式站点抽样数，友链目标可能增加实际星球数；生产构建仍为全量。详见 `docs/DEV.md`。
 
 ### 构建缓存键
 
@@ -567,7 +567,7 @@ git push origin main
 
 飞船模式只使用底部 HUD：半透明淡文字、`pointer-events: none`、不获取焦点；`X` 使用高亮提示退出。
 
-开发验证使用 `bun run dev` 的抽样数据，运行 `bun run lint`、`bun test`、`bun run verify:controls` 与改动文件格式检查；浏览器验收覆盖面板开关、鼠标只转向、WASD/RF 位移、Shift 加速、Q/E 横滚、X 退出、速度滑块和静止停绘。开发模式会清理本项目旧 Service Worker 缓存，避免加载过期控件代码。不得以生产构建替代 dev 检查。
+开发验证使用 `bun run dev` 的全量数据，运行 `bun run lint`、`bun test`、`bun run verify:controls` 与改动文件格式检查；浏览器验收覆盖面板开关、鼠标只转向、WASD/RF 位移、Shift 加速、Q/E 横滚、X 退出、速度滑块和静止停绘。开发模式会清理本项目旧 Service Worker 缓存，避免加载过期控件代码。生产产物与开发模式都可用于验证，最终统计及性能对照必须使用全量数据。
 
 界面固定使用 daisyUI 暗色主题，与宇宙背景一致，不提供亮色模式或主题切换入口；系统浅色偏好及历史 `colorTheme` 本地设置均不影响页面。
 

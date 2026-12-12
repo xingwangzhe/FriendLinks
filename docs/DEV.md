@@ -2,7 +2,7 @@
 
 ## 调整数量
 
-`astro.config.mjs` 顶部的 `DEV_SAMPLE_SIZE` 默认值为 100。启动环境变量优先于该常量；未设置环境变量时使用常量。
+`astro.config.mjs` 顶部的 `DEV_SAMPLE_SIZE` 默认值为 0（全量）。启动环境变量优先于该常量；未设置环境变量时使用常量。
 
 ```bash
 DEV_SAMPLE_SIZE=100 bun run dev
@@ -24,7 +24,7 @@ Astro 通过 Vite `define` 将值注入 `__DEV_SAMPLE_SIZE__`。`src/utils/sampl
 
 全量 dev 仍使用现有 dev 力导模拟和数据传输方式，不自动切换生产计算参数。加载全部数据可能显著增加 IO、内存和空间布局耗时。
 
-生产模式不会应用 dev 抽样上限，始终加载全量正式站点；配置值仍会在 Astro 配置加载时校验。生产构建耗时较长，代理未经用户明确授权不得执行。
+生产模式不会应用 dev 抽样上限，始终加载全量正式站点；配置值仍会在 Astro 配置加载时校验。允许在本机直接构建；验证时不要开启会写入源数据的过滤模式。
 
 ## 验证与维护
 
@@ -39,7 +39,7 @@ Astro 通过 Vite `define` 将值注入 `__DEV_SAMPLE_SIZE__`。`src/utils/sampl
 
 飞船模式只使用底部 HUD：半透明淡文字、`pointer-events: none`、不获取焦点；`X` 使用高亮提示退出。
 
-开发验证使用 `bun run dev` 的抽样数据，运行 `bun run lint`、`bun test`、`bun run verify:controls` 与改动文件格式检查；浏览器验收覆盖中键悬停提示、面板开关、鼠标只转向、WASD/RF 位移、Shift 加速、Q/E 横滚、X 退出水平恢复、速度滑块和静止停绘。开发模式会清理本项目旧 Service Worker 缓存，避免加载过期控件代码。不得以生产构建替代 dev 检查。
+开发验证使用 `bun run dev` 的全量数据，运行 `bun run lint`、`bun test`、`bun run verify:controls` 与改动文件格式检查；浏览器验收覆盖中键悬停提示、面板开关、鼠标只转向、WASD/RF 位移、Shift 加速、Q/E 横滚、X 退出水平恢复、速度滑块和静止停绘。开发模式会清理本项目旧 Service Worker 缓存，避免加载过期控件代码。生产产物与开发模式都可用于验证，最终统计及性能对照必须使用全量数据。
 
 ### 本次交互重构验证（2026-11-14）
 

@@ -86,7 +86,7 @@ bun run validate
 bun scripts/experiments/frontend-interaction-bench.ts
 ```
 
-未经用户授权不运行生产构建或全库 BFS。开发交互使用 `DEV_SAMPLE_SIZE=100 bun run dev`。有构建授权时，`bun scripts/verify-build-output.ts dist` 检查当前产物；只有数据完全一致才传入旧 dist 路径做精确对照。
+本机允许直接运行生产构建与全量 BFS；交互及统计验收使用全量数据。`bun scripts/verify-build-output.ts dist` 检查当前产物；只有数据完全一致才传入旧 dist 路径做精确对照。
 
 页面 Console 的 `window.__graphApi.getPerformanceStats()` 提供：累计 `frames`、`labelScans`、`labelCandidatesVisited`、`labelCreates`、`overlayBuilds`；最后实际帧的 `drawCalls`、`triangles`、`lines`、`renderCpuMs`；`rendererTrackedBytes`、包含索引的 `backgroundBytes`、标签数、质量和 DPR，以及搜索、曲线、pointer lock、待执行 RAF 和标签任务状态。`renderCpuMs` 仅为 CPU 提交耗时，`sceneObjects` 不等于 draw calls。
 
