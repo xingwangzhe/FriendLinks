@@ -100,7 +100,7 @@ Astro 官方的 [incremental static builds](https://docs.astro.build/en/referenc
 
 内容集合的 [loader digest](https://docs.astro.build/en/reference/content-loader-reference/#dataentrydigest) 可作为逐条目的稳定缓存键；它不是静态端点的 `cacheKey`，也不会自动跳过未声明 `getStaticPaths()` 的路由。
 
-本项目当前没有 Astro Content Collections，也没有动态 `getStaticPaths()` 路由：5 个产物是静态首页和 4 个固定端点，`node_modules/.astro/incremental-build.json` 的 `routes` 为空。因此 Astro 增量缓存目前不会跳过任何页面，构建速度来自下面的自定义内容摘要与产物缓存，而不是 `experimental.incrementalBuild`。
+5 个路由是静态首页和 4 个固定端点，没有一个使用 `getStaticPaths()`。因此关闭 `experimental.incrementalBuild`，热构建仍复用下述内容摘要和产物缓存。以后新增动态路由时，再结合逐页 `cacheKey` 测试是否值得开启。
 
 当前缓存键标准：
 

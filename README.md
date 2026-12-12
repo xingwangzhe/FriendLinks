@@ -301,11 +301,11 @@ types/                       # TypeScript 类型定义
 
 | 层级                    | 技术                                                       |
 | ----------------------- | ---------------------------------------------------------- |
-| 框架                    | **Astro 7.4.12** + Tailwind CSS v4                         |
+| 框架                    | **Astro 7.5.1** + Tailwind CSS v4                          |
 | UI 组件                 | **daisyUI**（Tailwind CSS）+ 原生 `<dialog>` 面板         |
 | 3D 引擎                 | **Three.js 0.187.0** (r187)，WebGPU 优先并兼容 WebGL       |
-| 力导布局                | **Rust NAPI-RS 原生模块**（`@xingwangzhe/force-rs` 0.3.0） |
-| 全图 BFS 与六度分隔统计 | **Rust NAPI-RS 原生模块**（`@xingwangzhe/bfs-rs` 0.3.0）   |
+| 力导布局                | **Rust NAPI-RS 原生模块**（`@xingwangzhe/force-rs` 0.3.2） |
+| 全图 BFS 与六度分隔统计 | **Rust NAPI-RS 原生模块**（`@xingwangzhe/bfs-rs` 0.3.2）   |
 | 客户端路径查找          | **TypeScript BFS**（无向无权图）                           |
 | 搜索                    | **Orama**                                                  |
 | 数据序列化              | **msgpackr**                                               |
