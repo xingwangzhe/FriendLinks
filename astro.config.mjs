@@ -26,6 +26,7 @@ export default defineConfig({
   output: "static",
   integrations: process.env.FRIENDLINKS_BUILD_FILTER === "1" ? [blacklistGuard()] : [],
   // 固定路由没有 getStaticPaths().cacheKey，使用项目自己的图数据产物缓存。
+  experimental: { incrementalBuild: process.env.FRIENDLINKS_ASTRO_INCREMENTAL === "1" },
   vite: {
     define: { __DEV_SAMPLE_SIZE__: JSON.stringify(devSampleSize) },
     plugins: [tailwindcss()],
