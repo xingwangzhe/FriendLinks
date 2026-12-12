@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { findShortestPath } from "./pathfinder";
+import { createCsrPathfinder, findShortestPath } from "./pathfinder";
 
 /** Previous implementation, retained only for small randomized differential cases. */
 function reference(neighborMap: Map<string, Set<string>>, from: string, to: string): string[] | null {
@@ -86,5 +86,56 @@ describe("shortest path", () => {
     const graph = new Map(ids.slice(0, -1).map((id, index) => [id, new Set([ids[index + 1]])]));
     expect(findShortestPath(graph, ids[0], ids.at(-1)!)).toEqual(ids);
     expect(findShortestPath(graph, ids.at(-1)!, ids[0])).toBeNull();
+  });
+});
+
+function fromRows(ids: string[], rows: number[][]) {
+  const offsets = [0];
+  for (const row of rows) offsets.push(offsets.at(-1)! + row.length);
+  return createCsrPathfinder(
+    ids.map((id) => ({ id })),
+    new Map(ids.map((id, i) => [id, i])),
+    offsets,
+    rows.flat(),
+  );
+}
+
+describe("compact graph BFS", () => {
+  test("resumes complete rows, honors ties, isolates source changes and graph replacements", () => {
+    const ids = ["", "b", "a", "end", "island"];
+    const rows = [[1, 2], [0, 3], [0, 3], [1, 2], []];
+    const path = fromRows(ids, rows);
+    expect(path("", "b")).toEqual(["", "b"]);
+    expect(path("", "a")).toEqual(["", "a"]);
+    expect(path("", "end")).toEqual(["", "b", "end"]);
+    expect(path("", "island")).toBeNull();
+    expect(path("", "end")).toEqual(["", "b", "end"]);
+    expect(path("island", "")).toBeNull();
+    expect(path("end", "")).toEqual(["end", "b", ""]);
+    expect(path("missing", "missing")).toEqual(["missing"]);
+    expect(path("", "missing")).toBeNull();
+    expect(path("missing", "end")).toBeNull();
+    rows[0].reverse();
+    expect(fromRows(ids, rows)("", "end")).toEqual(["", "a", "end"]);
+  });
+
+  test("agrees for every ordered pair across seeded graphs including self loops and duplicate edges", () => {
+    let seed = 41;
+    const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0);
+    for (let n = 1; n <= 24; n++) {
+      const ids = Array.from({ length: n }, (_, i) => String(i));
+      const rows = ids.map(() => Array.from({ length: rand() % 8 }, () => rand() % n));
+      const path = fromRows(ids, rows);
+      const graph = new Map(ids.map((id, i) => [id, new Set(rows[i].map((j) => ids[j]))]));
+      for (const from of ids) for (const to of ids) expect(path(from, to)).toEqual(reference(graph, from, to));
+    }
+  });
+
+  test("retains the last edge in a wide row and a full 16K chain", () => {
+    const ids = Array.from({ length: 16384 }, (_, i) => String(i));
+    const rows = ids.map((_, i) => (i + 1 < ids.length ? [i + 1] : []));
+    expect(fromRows(ids, rows)("0", ids.at(-1)!)).toEqual(ids);
+    rows[0] = rows.slice(0, -2).map((_, i) => i + 1);
+    expect(fromRows(ids, rows)("0", ids.at(-1)!)).toEqual(["0", ids.at(-2)!, ids.at(-1)!]);
   });
 });

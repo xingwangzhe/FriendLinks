@@ -47,16 +47,15 @@ export function buildTopology(sites: Site[]): GraphTopology {
       directed.get(site.url)!.add(id);
     }
   const links: GraphLink[] = [];
-  const seen = new Set<string>();
   const adjacency = new Map([...nodeMap.keys()].map((id) => [id, new Set<string>()]));
   for (const [source, targets] of directed)
     for (const target of targets) {
-      const pair = JSON.stringify([source, target].sort());
-      if (seen.has(pair)) continue;
-      seen.add(pair);
+      // Each emitted edge is recorded in both rows, including one-way links.
+      const neighbors = adjacency.get(source)!;
+      if (neighbors.has(target)) continue;
       const bidirectional = directed.get(target)?.has(source);
       links.push({ source, target, ...(bidirectional ? {} : { symbol: ["none", "arrow"] }) });
-      adjacency.get(source)!.add(target);
+      neighbors.add(target);
       adjacency.get(target)!.add(source);
     }
   const nodes = [...nodeMap.values()];

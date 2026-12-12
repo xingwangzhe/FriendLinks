@@ -25,7 +25,7 @@ import {
   type RenderContext,
 } from "./renderer";
 import { createInteraction } from "./interaction";
-import { findShortestPath } from "./pathfinder";
+import { createCsrPathfinder, findShortestPath } from "./pathfinder";
 import {
   applyFlightLook,
   applyFlightRoll,
@@ -227,19 +227,16 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
 
   // ── 6. 邻居映射 ──
   const neighborMap = new Map<string, Set<string>>();
-  if (hasPreAdj) {
-    // 从预计算邻接表直接构建，O(N)
-    for (let i = 0; i < rawNodes.length; i++) {
-      const nid = rawNodes[i].id;
-      const off = preAdjOff![i];
-      const end = preAdjOff![i + 1];
-      const nbrs = new Set<string>();
-      for (let j = off; j < end; j++) {
-        nbrs.add(rawNodes[preAdj![j]].id);
-      }
-      neighborMap.set(nid, nbrs);
-    }
-  } else {
+  // Compact snapshots already have every edge. Only materialize a Set on demand for the UI.
+  function neighborsOf(id: string) {
+    if (!hasPreAdj) return neighborMap.get(id);
+    const row = nodeIdToIndex.get(id);
+    if (row === undefined) return undefined;
+    const neighbors = new Set<string>();
+    for (let i = preAdjOff![row]; i < preAdjOff![row + 1]; i++) neighbors.add(rawNodes[preAdj![i]].id);
+    return neighbors;
+  }
+  if (!hasPreAdj) {
     for (const l of links) {
       if (!neighborMap.has(l.source)) neighborMap.set(l.source, new Set());
       if (!neighborMap.has(l.target)) neighborMap.set(l.target, new Set());
@@ -913,7 +910,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
 
   function buildNeighborLabels(nodeId: string) {
     clearNeighborLabels();
-    const neighborIds = neighborMap.get(nodeId);
+    const neighborIds = neighborsOf(nodeId);
     if (!neighborIds || neighborIds.size === 0) return;
 
     const arr = Array.from(neighborIds);
@@ -1035,8 +1032,12 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     if (ctx.nodes.instanceColor) ctx.nodes.instanceColor.needsUpdate = true;
   }
 
+  let searchPath: ReturnType<typeof createCsrPathfinder> | undefined;
   function showShortestPath(fromId: string, toId: string): string[] | null {
-    const path = findShortestPath(neighborMap, fromId, toId);
+    searchPath ??= hasPreAdj
+      ? createCsrPathfinder(rawNodes, nodeIdToIndex, preAdjOff!, preAdj!)
+      : (from, to) => findShortestPath(neighborMap, from, to);
+    const path = searchPath(fromId, toId);
     if (!path) return null;
     clearOldPathState();
     if (focusedId) restoreNodeScale(focusedId);
@@ -1555,7 +1556,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
   function highlightNodesAndNeighbors(ids: string[]) {
     highlightedSet = new Set(ids);
     for (const id of ids) {
-      const nbrs = neighborMap.get(id);
+      const nbrs = neighborsOf(id);
       if (nbrs) for (const nb of nbrs) highlightedSet.add(nb);
     }
     labelsDirty = true;
