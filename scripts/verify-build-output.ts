@@ -1,6 +1,7 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { decode } from "msgpackr";
+import { connectedComponents } from "@xingwangzhe/dfs-rs";
 import { contentHash } from "../src/utils/build-artifact-cache";
 import { bezier2, calcControlOffset } from "../src/utils/bezier";
 import { asInt16 } from "../src/scripts/graph3d/binary-arrays";
@@ -26,6 +27,32 @@ assert(core.ls.length === stats.connections.total, "Edge count differs between c
 assert(core.ls.length === bezier.lseg.length, "Bezier edge count differs from graph");
 assert(Array.isArray(all) && all.length === stats.coreNodes.count, "Site count differs between all.json and stats");
 assert(core.lt.length === core.ls.length, "Source and target edge counts differ");
+// Independently verify the BFS statistics against every vertex and edge in the packed CSR.
+const partition = connectedComponents(Uint32Array.from(core.ladj_off), Uint32Array.from(core.ladj));
+assert(partition.count === stats.sixDegrees.componentCount, "DFS/BFS weak component counts differ");
+assert(partition.labels.length === core.nid.length, "DFS did not label every vertex");
+const verifiedSizes = new Uint32Array(partition.count);
+for (const label of partition.labels) {
+  assert(label < partition.count, "DFS returned an invalid component label");
+  verifiedSizes[label]++;
+}
+let maxComponent = 0, isolatedVertices = 0, verifiedReachablePairs = 0;
+for (let i = 0; i < verifiedSizes.length; i++) {
+  const size = verifiedSizes[i];
+  assert(size === partition.sizes[i], "DFS component size differs from counted labels");
+  maxComponent = Math.max(maxComponent, size);
+  isolatedVertices += Number(size === 1);
+  verifiedReachablePairs += (size * (size - 1)) / 2;
+}
+assert(maxComponent === stats.sixDegrees.mainComponentSize, "Largest component differs");
+assert(isolatedVertices === stats.sixDegrees.isolatedCount, "Isolated vertex count differs");
+assert(
+  verifiedReachablePairs === Object.values(stats.sixDegrees.edgeDistanceDistribution).reduce<number>(
+    (sum, count) => sum + Number(count), 0,
+  ),
+  "DFS/BFS reachability pair count differs",
+);
+
 for (let edge = 0; edge < core.ls.length; edge++) {
   for (const endpoint of [core.ls[edge], core.lt[edge]])
     assert(Number.isInteger(endpoint) && endpoint >= 0 && endpoint < core.nid.length, `Invalid edge endpoint: ${edge}`);
