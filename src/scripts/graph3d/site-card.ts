@@ -38,9 +38,19 @@ export function siteCard(node: GraphNode, stats: SiteStats) {
   }
   const href = siteUrl(node.url);
   if (href) {
-    const url = new URL(href);
-    const address = line(url.host + (url.pathname === "/" ? "" : url.pathname), "text-primary line-clamp-2");
-    address.setAttribute("dir", "ltr");
+    if (mode === "panel") {
+      const address = document.createElement("a");
+      address.className = "link link-primary self-start [overflow-wrap:anywhere]";
+      address.textContent = href;
+      address.href = href;
+      address.target = "_blank";
+      address.rel = "noopener noreferrer";
+      address.dir = "ltr";
+      card.appendChild(address);
+    } else {
+      const address = line(href, "text-primary line-clamp-2");
+      address.dir = "ltr";
+    }
   }
   if (node.desc?.trim()) line(node.desc, mode === "panel" ? "opacity-90" : "line-clamp-4 opacity-90");
   line(`关联 ${neighbors} 站 · 链入 ${incoming} · 链出 ${outgoing}`, "border-t border-base-300 pt-1.5 tabular-nums");
