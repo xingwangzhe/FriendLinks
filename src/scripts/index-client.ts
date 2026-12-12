@@ -1,3 +1,4 @@
+import { maybeDecompress, primeGraphDecompressor } from "./graph-compression";
 import { createDebouncedSearch } from "./ui/debounced-search";
 
 type SearchResult = { id: string; name: string; url?: string };
@@ -56,21 +57,21 @@ type SearchResult = { id: string; name: string; url?: string };
       const modPromise = import("./graph3d/index");
       const timestamps = (window as any).__BIN_TIMESTAMPS;
       const coreUrl = timestamps ? `/graph-core.${timestamps.core}.bin` : "/graph-core.bin";
-      const fetchPromise = fetch(coreUrl, { signal: abort.signal }).then((r) => {
+      if (timestamps?.core) primeGraphDecompressor();
+      const fetchPromise = fetch(coreUrl, { signal: abort.signal }).then(async (r) => {
         if (!r.ok) throw new Error(`获取图数据失败: ${r.status}`);
-        return r.arrayBuffer();
+        return maybeDecompress(new Uint8Array(await r.arrayBuffer()));
       });
 
-      const [mod, coreBuf] = await Promise.all([modPromise, fetchPromise]);
+      const [mod, coreRaw] = await Promise.all([modPromise, fetchPromise]);
       clearTimeout(timeoutId);
 
       if (textEl) textEl.textContent = "下载图数据中...";
       if (barEl) barEl.value = 30;
 
       // 解码数据
-      const { init3d, maybeDecompress, expandCompact } = mod;
+      const { init3d, expandCompact } = mod;
       const { decode } = await import("msgpackr");
-      const coreRaw = await maybeDecompress(new Uint8Array(coreBuf));
       abort.signal.throwIfAborted();
       const core = decode(coreRaw);
       const data = core.nid ? expandCompact(core) : core;

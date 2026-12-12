@@ -5,7 +5,7 @@ import { registerPanel, showPanel, hidePanel, destroyPanel, togglePanel as toggl
  */
 import * as THREE from "three";
 import { decode } from "msgpackr";
-import type { decompress as ZstdDecompressFn } from "@bokuweb/zstd-wasm";
+import { maybeDecompress } from "../graph-compression";
 import { adjustHex, createTextSprite, hashToIndex, PALETTE } from "./utils";
 import { createRenderScheduler } from "./render-scheduler";
 import { asInt16 } from "./binary-arrays";
@@ -2079,31 +2079,6 @@ export function expandCompact(c: any): GraphData {
     adjacency: ndeg ? { ndeg, ladj_off, ladj } : {},
     bezier: null,
   };
-}
-
-/** zstd magic bytes: 0x28 0xB5 0x2F 0xFD */
-function isZstd(buf: Uint8Array): boolean {
-  return buf.length >= 4 && buf[0] === 0x28 && buf[1] === 0xb5 && buf[2] === 0x2f && buf[3] === 0xfd;
-}
-
-let _zstdInit: Promise<typeof ZstdDecompressFn> | null = null;
-async function ensureZstd(): Promise<typeof ZstdDecompressFn> {
-  if (!_zstdInit) {
-    _zstdInit = (async () => {
-      const mod = await import("@bokuweb/zstd-wasm");
-      await mod.init();
-      return mod.decompress;
-    })();
-  }
-  return _zstdInit;
-}
-
-export async function maybeDecompress(buf: Uint8Array): Promise<Uint8Array> {
-  if (isZstd(buf)) {
-    const decompress = await ensureZstd();
-    return decompress(buf);
-  }
-  return buf;
 }
 
 export async function init3dFromUrl(coreUrl: string, signal?: AbortSignal, bezierUrl?: string) {
