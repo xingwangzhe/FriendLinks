@@ -44,12 +44,36 @@ export async function implementationFingerprint(files: string[], packages: strin
     for (const name of packages) {
       const manifest = require.resolve(`${name}/package.json`);
       const dir = path.dirname(manifest);
-      parts.push([name, contentHash(await readFile(manifest))]);
+      const manifestBytes = await readFile(manifest);
+      parts.push([name, contentHash(manifestBytes)]);
       const entrypoint = require.resolve(name);
       parts.push([name, "entrypoint", contentHash(await readFile(entrypoint))]);
       // Local builds keep the npm version unchanged: hash the binaries, not only the version.
       for (const file of (await readdir(dir)).filter((entry) => entry.endsWith(".node")).sort()) {
         parts.push([name, file, contentHash(await readFile(path.join(dir, file)))]);
+      }
+      // napi-rs 0.3.2+ loaders also resolve platform packages from their own
+      // directory. Hash all installed matches (Linux can have both libc builds).
+      const platformPackages = Object.keys(JSON.parse(manifestBytes.toString()).optionalDependencies ?? {}).filter(
+        (key) => key.startsWith(`${name}-${process.platform}-${process.arch}`),
+      );
+      if (platformPackages.length) {
+        const loader = createRequire(entrypoint);
+        let found = false;
+        for (const key of platformPackages.sort()) {
+          let binary: string;
+          try {
+            binary = loader.resolve(key);
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND") continue;
+            throw error;
+          }
+          if (!binary.endsWith(".node")) return null;
+          const metadata = loader.resolve(`${key}/package.json`);
+          parts.push([key, contentHash(await readFile(metadata)), contentHash(await readFile(binary))]);
+          found = true;
+        }
+        if (!found && !process.env.NAPI_RS_NATIVE_LIBRARY_PATH) return null;
       }
     }
     return artifactKey(parts);

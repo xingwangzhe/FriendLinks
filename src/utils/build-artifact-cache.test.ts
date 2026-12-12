@@ -82,3 +82,35 @@ describe("verified build artifacts", () => {
     }
   });
 });
+
+test("fingerprint includes the nested platform binary, not just its unchanged JS loader", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "friendlinks-native-"));
+  try {
+    const native = "test-native";
+    const target = native + "-" + process.platform + "-" + process.arch;
+    const loader = path.join(root, "node_modules", native);
+    const platform = path.join(loader, "node_modules", target);
+    await mkdir(platform, { recursive: true });
+    await writeFile(path.join(root, "package.json"), "{}");
+    await writeFile(
+      path.join(loader, "package.json"),
+      JSON.stringify({ name: native, main: "index.js", optionalDependencies: { [target]: "1.0.0" } }),
+    );
+    await writeFile(path.join(loader, "index.js"), "module.exports = {}");
+    await writeFile(
+      path.join(platform, "package.json"),
+      JSON.stringify({ name: target, version: "1.0.0", main: "lib.node" }),
+    );
+    const file = path.join(platform, "lib.node");
+    const fingerprint = () => implementationFingerprint([], [native], root);
+    await writeFile(file, "v1");
+    const a = await fingerprint();
+    expect(a).not.toBeNull();
+    await writeFile(file, "v2");
+    const b = await fingerprint();
+    expect(b).not.toBeNull();
+    expect(b).not.toBe(a);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

@@ -16,6 +16,7 @@ import path from "node:path";
 import { loadSites } from "../src/utils/load-sites";
 import { createBfsGraph, type BfsGraph } from "@xingwangzhe/bfs-rs";
 import type { Site } from "../types/site";
+import { summarizeDistances } from "../src/utils/distance-statistics";
 import { buildTopology } from "../src/utils/graph-topology";
 import { address, getCollectionInfo } from "../src/utils/site-identity";
 
@@ -102,7 +103,7 @@ export function buildGraph(sites: Site[]): NeighborMap {
   const nodeIndex = new Map<string, number>();
   nodes.forEach((n, i) => nodeIndex.set(n.id, i));
 
-  const { csrAdj, csrOffsets } = buildCSR(adjacency, nodeIndex);
+  const { csrAdj, csrOffsets } = topology;
   const bfsGraph = createBfsGraph(new Uint32Array(csrAdj), new Uint32Array(csrOffsets), nodes.length);
 
   // 连通分量（预计算，供路径查找和统计剪枝使用）
@@ -114,30 +115,6 @@ export function buildGraph(sites: Site[]): NeighborMap {
   }
 
   return { resolveId, adjacency, nodeMap, nodeIndex, nodes, csrAdj, csrOffsets, bfsGraph, componentOf, components };
-}
-
-/**
- * Map<string, Set<string>> → CSR 格式
- */
-function buildCSR(
-  adjacency: Map<string, Set<string>>,
-  nodeIndex: Map<string, number>,
-): { csrAdj: number[]; csrOffsets: number[] } {
-  const n = adjacency.size;
-  const offsets = new Array<number>(n + 1);
-  const adj: number[] = [];
-
-  let cursor = 0;
-  for (const [id, neighbors] of adjacency) {
-    offsets[nodeIndex.get(id)!] = cursor;
-    for (const nb of neighbors) {
-      adj.push(nodeIndex.get(nb)!);
-      cursor++;
-    }
-  }
-  offsets[n] = cursor;
-
-  return { csrAdj: adj, csrOffsets: offsets };
 }
 
 /**
@@ -166,186 +143,41 @@ export function findPath(graph: NeighborMap, fromHost: string, toHost: string): 
   return result.path.map((idx) => graph.nodes[idx].id);
 }
 
-/**
- * 精确全图统计（Rust 16 核并行 all-pairs BFS histogram）
- * 剪枝：先计算连通分量，仅对主分量运行 Rust BFS；小分量跳过。
- */
+/** Same exact all-component histogram as /stats.json, with unrounded CLI averages. */
 export function getStats(graph: NeighborMap): GraphStats {
-  const { adjacency, nodeMap, components } = graph;
-
-  // 度数分布 (JS 足够)
+  const { nodes, csrAdj, csrOffsets } = graph;
   const degreeDistribution = new Map<number, number>();
-  let maxDegree = 0;
-  let isolatedCount = 0;
-  for (const [, nbrs] of adjacency) {
-    const deg = nbrs.size;
-    degreeDistribution.set(deg, (degreeDistribution.get(deg) || 0) + 1);
-    if (deg > maxDegree) maxDegree = deg;
-    if (deg === 0) isolatedCount++;
-  }
-
   const maxDegreeNodes: GraphNode[] = [];
-  for (const [id, nbrs] of adjacency) {
-    if (nbrs.size === maxDegree) {
-      const node = nodeMap.get(id);
-      if (node) maxDegreeNodes.push(node);
+  let maxDegree = 0;
+  for (let i = 0; i < nodes.length; i++) {
+    const degree = csrOffsets[i + 1] - csrOffsets[i];
+    degreeDistribution.set(degree, (degreeDistribution.get(degree) ?? 0) + 1);
+    if (degree > maxDegree) {
+      maxDegree = degree;
+      maxDegreeNodes.length = 0;
     }
+    if (degree === maxDegree) maxDegreeNodes.push(nodes[i]);
   }
-
-  let edgeCount = 0;
-  for (const [, nbrs] of adjacency) edgeCount += nbrs.size;
-  edgeCount = Math.floor(edgeCount / 2);
-
-  // 距离分布（合并所有分量）
+  const { sixDegrees, reachablePairs, averagePathLength } = summarizeDistances(csrAdj, csrOffsets);
   const distanceDistribution = new Map<number, number>();
-  let maxDiameter = 0;
-  let totalOrderedPairs = 0;
-  let totalOrderedDistance = 0;
-
-  // 剪枝：仅对大型分量（≥100 节点）运行 Rust BFS
-  const BIG_THRESHOLD = 100;
-
-  for (const comp of components) {
-    if (comp.length < 2) continue; // 孤立节点无可达对
-
-    if (comp.length >= BIG_THRESHOLD) {
-      // 构建该分量的子图 CSR，喂给 Rust BFS
-      const { csrAdj, csrOffsets } = buildComponentCSR(adjacency, nodeMap, comp);
-      const merged = createBfsGraph(
-        new Uint32Array(csrAdj),
-        new Uint32Array(csrOffsets),
-        comp.length,
-      ).mergedHistogram();
-
-      if (merged.maxDistance > maxDiameter) maxDiameter = merged.maxDistance;
-
-      for (let d = 0; d < merged.histogram.length; d++) {
-        const count = merged.histogram[d]; // ordered pair count
-        if (count > 0) {
-          const prev = distanceDistribution.get(d + 1) || 0;
-          distanceDistribution.set(d + 1, prev + count);
-          totalOrderedDistance += (d + 1) * count;
-          totalOrderedPairs += count;
-        }
-      }
-    } else {
-      // 小型分量：JS 精确计算（分量内全对 BFS）
-      const compSet = new Set(comp);
-      const subNeighborMap = new Map<string, Set<string>>();
-      for (const id of comp) {
-        subNeighborMap.set(id, new Set());
-        for (const nb of adjacency.get(id) || []) {
-          if (compSet.has(nb)) subNeighborMap.get(id)!.add(nb);
-        }
-      }
-
-      let compMaxDist = 0;
-      for (const id of comp) {
-        const dist = bfsDistances(subNeighborMap, id);
-        for (const [other, d] of dist) {
-          if (other === id) continue;
-          if (d > compMaxDist) compMaxDist = d;
-          const prev = distanceDistribution.get(d) || 0;
-          distanceDistribution.set(d, prev + 1);
-          totalOrderedDistance += d;
-          totalOrderedPairs += 1;
-        }
-      }
-
-      if (compMaxDist > maxDiameter) maxDiameter = compMaxDist;
-    }
+  for (const [distance, count] of Object.entries(sixDegrees.edgeDistanceDistribution)) {
+    if (count) distanceDistribution.set(Number(distance), count);
   }
-
-  const reachablePairs = Math.floor(totalOrderedPairs / 2);
-  const averagePathLength = reachablePairs > 0 ? totalOrderedDistance / 2 / reachablePairs : 0;
-
-  // 转为 unordered pair 分布（用于返回）
-  const unorderedDist = new Map<number, number>();
-  for (const [d, count] of distanceDistribution) {
-    unorderedDist.set(d, Math.floor(count / 2));
-  }
-
-  // 分量大小分布
-  const sizeBuckets = [
-    { label: "1 (孤立)", min: 1, max: 1 },
-    { label: "2-5", min: 2, max: 5 },
-    { label: "6-20", min: 6, max: 20 },
-    { label: "21-100", min: 21, max: 100 },
-    { label: "101-1000", min: 101, max: 1000 },
-    { label: "1000+", min: 1001, max: Infinity },
-  ];
-  const compSizeDistribution: Array<{ label: string; count: number }> = [];
-  for (const b of sizeBuckets) {
-    const cnt = components.filter((c) => c.length >= b.min && c.length <= b.max).length;
-    if (cnt > 0) compSizeDistribution.push({ label: b.label, count: cnt });
-  }
-
   return {
-    nodeCount: adjacency.size,
-    edgeCount,
+    nodeCount: nodes.length,
+    edgeCount: csrAdj.length / 2,
     degreeDistribution,
     maxDegree,
     maxDegreeNodes,
-    componentCount: components.length,
-    largestComponentSize: components[0]?.length ?? 0,
-    diameter: maxDiameter,
+    componentCount: sixDegrees.componentCount,
+    largestComponentSize: sixDegrees.mainComponentSize,
+    diameter: sixDegrees.maxEdgeDistance,
     averagePathLength,
-    isolatedCount,
-    distanceDistribution: unorderedDist,
+    isolatedCount: sixDegrees.isolatedCount,
+    distanceDistribution,
     reachablePairs,
-    compSizeDistribution,
+    compSizeDistribution: sixDegrees.compSizeDistribution,
   };
-}
-
-/**
- * 为连通分量构建子图 CSR（仅含分量内节点）
- */
-function buildComponentCSR(
-  adjacency: Map<string, Set<string>>,
-  nodeMap: Map<string, GraphNode>,
-  component: string[],
-): { csrAdj: number[]; csrOffsets: number[] } {
-  const localIdx = new Map<string, number>();
-  component.forEach((id, i) => localIdx.set(id, i));
-
-  const n = component.length;
-  const offsets = new Array<number>(n + 1);
-  const adj: number[] = [];
-
-  let cursor = 0;
-  for (const id of component) {
-    offsets[localIdx.get(id)!] = cursor;
-    for (const nb of adjacency.get(id) || []) {
-      const li = localIdx.get(nb);
-      if (li != null) {
-        adj.push(li);
-        cursor++;
-      }
-    }
-  }
-  offsets[n] = cursor;
-
-  return { csrAdj: adj, csrOffsets: offsets };
-}
-
-/**
- * BFS 距离图（到所有可达节点的距离）—— 仅用于小型分量
- */
-function bfsDistances(adjacency: Map<string, Set<string>>, start: string): Map<string, number> {
-  const dist = new Map<string, number>();
-  const queue: string[] = [start];
-  dist.set(start, 0);
-  while (queue.length > 0) {
-    const current = queue.shift()!;
-    const d = dist.get(current)!;
-    for (const nb of adjacency.get(current) || []) {
-      if (!dist.has(nb)) {
-        dist.set(nb, d + 1);
-        queue.push(nb);
-      }
-    }
-  }
-  return dist;
 }
 
 /**
@@ -376,8 +208,8 @@ export function findComponents(adjacency: Map<string, Set<string>>): string[][] 
     const comp: string[] = [];
     const queue = [id];
     visited.add(id);
-    while (queue.length > 0) {
-      const current = queue.shift()!;
+    for (let head = 0; head < queue.length; head++) {
+      const current = queue[head];
       comp.push(current);
       for (const nb of adjacency.get(current) || []) {
         if (!visited.has(nb)) {
@@ -506,7 +338,7 @@ async function main() {
       }
     }
   } else {
-    console.log("精确计算全图最短路径（Rust 16核并行）…");
+    console.log("精确计算全图最短路径（Rust 并行）…");
     const t0 = performance.now();
     const stats = getStats(graph);
     const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
