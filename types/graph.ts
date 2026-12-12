@@ -15,6 +15,7 @@ export type GraphNode = {
 export type GraphLink = { source: string; target: string; symbol?: string[] };
 export type GraphCategory = { name: string };
 export type GraphData = {
+  coreCount?: number;
   nodes: GraphNode[];
   links: GraphLink[];
   categories: GraphCategory[];

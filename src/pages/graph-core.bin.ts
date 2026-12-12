@@ -13,6 +13,8 @@ export async function GET() {
   const data = await getBuildResult(sites);
 
   const compact = {
+    // buildTopology emits the canonical sites before any external friends.
+    coreCount: sites.length,
     nid: data.nid,
     nnm: data.nnm,
     nur: data.nur,

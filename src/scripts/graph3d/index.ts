@@ -25,6 +25,7 @@ import {
   type NodeState,
   type RenderContext,
 } from "./renderer";
+import { siteCard } from "./site-card";
 import { flightGesture, siteUrl } from "./flight-gesture";
 import { createInteraction } from "./interaction";
 import { createCsrPathfinder, findShortestPath } from "./pathfinder";
@@ -60,6 +61,8 @@ function createTooltip(): TooltipApi {
     el.id = "graph-tooltip";
     el.className = "card bg-base-200 border border-base-300 shadow-xl text-base-content";
     el.setAttribute("role", "tooltip");
+    el.setAttribute("aria-live", "polite");
+    el.setAttribute("aria-atomic", "true");
     el.style.display = "none";
     document.body.appendChild(el);
   }
@@ -68,38 +71,36 @@ function createTooltip(): TooltipApi {
     el,
     show(content, x, y) {
       if (!el) return;
-      el.innerHTML = "";
-      el.appendChild(content);
+      el.replaceChildren(content);
       el.style.display = "block";
-      el.style.maxWidth = `${Math.min(320, window.innerWidth - 16)}px`;
-      el.style.maxHeight = `${Math.max(1, window.innerHeight - 16)}px`;
-      // 自适应：不超出视口边界
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const tw = Math.min(el.scrollWidth || 280, vw - 16);
-      const th = el.scrollHeight || 100;
-      let lx = Math.min(x + 12, vw - tw - 8);
-      let ly = Math.min(y + 12, vh - th - 8);
-      if (lx < 8) lx = 8;
-      if (ly < 8) ly = 8;
-      el.style.left = `${lx}px`;
-      el.style.top = `${ly}px`;
-      if (tw !== parseInt(el.style.maxWidth)) el.style.maxWidth = `${Math.min(320, vw - 16)}px`;
+      const flight = content.dataset.siteCard === "flight";
+      const hud = flight ? document.getElementById("fly-hud") : null;
+      const bottom = hud && !hud.hidden ? hud.getBoundingClientRect().top : vh;
+      el.style.maxWidth = `${Math.min(320, vw - 16)}px`;
+      el.style.maxHeight = `${Math.max(1, bottom - 16)}px`;
+      const { width, height } = el.getBoundingClientRect();
+      let left = x + 12;
+      let top = y + 12;
+      if (flight) {
+        left = (vw - width) / 2;
+        if (top + height > bottom - 8) {
+          if (vw / 2 > width + 32) {
+            left = vw / 2 + 24;
+            top = (bottom - height) / 2;
+          } else {
+            top = vh / 2 - height - 24;
+          }
+        }
+      }
+      el.style.left = `${Math.max(8, Math.min(left, vw - width - 8))}px`;
+      el.style.top = `${Math.max(8, Math.min(top, bottom - height - 8))}px`;
     },
     hide() {
       if (el) el.style.display = "none";
     },
   };
-}
-
-function appendMiddleClickHint(content: HTMLElement): void {
-  const hint = document.createElement("div");
-  hint.className = "flex items-center gap-2 text-[11px] opacity-60";
-  const key = document.createElement("kbd");
-  key.className = "kbd kbd-xs";
-  key.textContent = "中键";
-  hint.append(key, document.createTextNode("在新标签页打开网站"));
-  content.appendChild(hint);
 }
 
 // ─── 可拖拽面板 ─────────────────────────────────────────────────────
@@ -868,7 +869,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     showPanel(neighborPanel.id);
     const focusedNode = getNode(nodeId);
     const nameEl = neighborPanel.querySelector(".np-node-name");
-    if (nameEl) nameEl.textContent = focusedNode ? focusedNode.name || focusedNode.id : nodeId;
+    if (nameEl) nameEl.replaceChildren(focusedNode ? describeSite(focusedNode, "panel") : nodeId);
     const body = neighborPanel.querySelector(".np-body") as HTMLElement;
     if (!body) return;
     const outgoing = outgoingMap.get(nodeId) || new Set();
@@ -1331,6 +1332,17 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
 
   // ── 14. 交互事件 ──
   const tooltip = createTooltip();
+  function describeSite(node: GraphData["nodes"][number], mode: "flight" | "hover" | "panel") {
+    return siteCard(node, {
+      mode,
+      index: nodeIdToIndex.get(node.id),
+      coreCount: graphData.coreCount,
+      neighbors: degreeMap[node.id] ?? 0,
+      incoming: incomingMap.get(node.id)?.size ?? 0,
+      outgoing: outgoingMap.get(node.id)?.size ?? 0,
+    });
+  }
+
   const interaction = createInteraction(ctx, nodes, FOCUS_NODE_SCALE);
 
   // 高亮叠加线网：按需创建两批实例化圆柱。
@@ -1454,29 +1466,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
       if (!focusedId && !pathNodeIds) buildOverlay(null, 0xffffff);
     }
     if (n) {
-      const content = document.createElement("div");
-      content.className = "card-body gap-2 p-4";
-      const titleEl = document.createElement("strong");
-      titleEl.className = "card-title text-sm leading-snug break-words";
-      titleEl.textContent = n.name || n.id;
-      content.appendChild(titleEl);
-      if (n.desc) {
-        const d = document.createElement("div");
-        d.className = "text-xs leading-relaxed opacity-75 line-clamp-4";
-        d.textContent = n.desc;
-        content.appendChild(d);
-      }
-      const href = siteUrl(n.url);
-      if (href) {
-        const a = document.createElement("a");
-        a.href = href;
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.textContent = n.url;
-        a.className = "link link-primary text-xs break-all";
-        content.appendChild(a);
-        if (!isFlyMode) appendMiddleClickHint(content);
-      }
+      const content = describeSite(n, isFlyMode ? "flight" : "hover");
       tooltip.show(
         content,
         isFlyMode ? window.innerWidth / 2 - 160 : (window as any).__lastMouseX || 0,
@@ -1730,31 +1720,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     tooltip.hide();
 
     if (bestNode) {
-      const content = document.createElement("div");
-      content.className = "card-body gap-2 p-4";
-      const titleEl = document.createElement("strong");
-      titleEl.className = "card-title text-sm leading-snug break-words";
-      titleEl.textContent = bestNode.name || bestNode.id;
-      content.appendChild(titleEl);
-      if (bestNode.desc) {
-        const descEl = document.createElement("div");
-        descEl.className = "text-xs leading-relaxed opacity-75 line-clamp-4";
-        descEl.textContent = bestNode.desc;
-        content.appendChild(descEl);
-      }
-      const href = siteUrl(bestNode.url);
-      if (href) {
-        const urlEl = document.createElement("div");
-        const a = document.createElement("a");
-        a.href = href;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.textContent = href;
-        a.className = "link link-primary text-xs break-all";
-
-        urlEl.appendChild(a);
-        content.appendChild(urlEl);
-      }
+      const content = describeSite(bestNode, "flight");
       tooltip.show(content, window.innerWidth / 2 - 160, window.innerHeight / 2 + 20);
     }
     perfStats.autoHoverCpuMs += performance.now() - started;
@@ -2092,6 +2058,9 @@ export function expandCompact(c: any): GraphData {
   return {
     nodes,
     links,
+    ...(Number.isSafeInteger(c.coreCount) && c.coreCount >= 0 && c.coreCount <= nid.length
+      ? { coreCount: c.coreCount }
+      : {}),
     categories: c.c || [],
     adjacency: ndeg ? { ndeg, ladj_off, ladj } : {},
     bezier: null,
