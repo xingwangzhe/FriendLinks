@@ -62,6 +62,7 @@ mock.module("../renderer", () => ({
   nodeSize() {},
   setNodeColor() {},
   updateAllNodePositions() {},
+  updateOverlayInstances() {},
   updateLinkPositions() {},
 }));
 mock.module("@bokuweb/zstd-wasm", () => ({

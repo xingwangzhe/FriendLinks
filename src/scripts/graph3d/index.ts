@@ -1776,6 +1776,8 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
   }
 
   function enterFlyMode() {
+    // Leaving a focused node’s dock open would cover the touch cockpit and targets.
+    if (neighborPanel) hidePanel(neighborPanel.id);
     ctx.cancelCameraAnimation();
     requestRender();
     isFlyMode = true;
