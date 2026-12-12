@@ -699,166 +699,173 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
   (window as any).__toggleOpacityPanel = togglePanel;
 
   // ── 10. 邻居面板 ──
-  function createNeighborPanel(): HTMLElement {
-    let panel = document.getElementById("neighbor-panel") as HTMLElement | null;
-    if (panel) return panel;
-    panel = document.createElement("div");
+  type NeighborEntry = { id: string; name: string; url: string };
+  type Relationship = "mutual" | "outgoing" | "incoming";
+  type Categories = Record<Relationship, NeighborEntry[]>;
+  const relationships: ReadonlyArray<[Relationship, string]> = [
+    ["mutual", "双向互链"],
+    ["outgoing", "链出"],
+    ["incoming", "链入"],
+  ];
+
+  function createNeighborPanel() {
+    const panel = document.createElement("section");
     panel.id = "neighbor-panel";
     panel.className = "panel-content neighbor-panel-content";
     panel.hidden = true;
-    const nodeName = document.createElement("div");
-    nodeName.className = "np-node-name";
-    const searchWrap = document.createElement("div");
-    searchWrap.className = "np-search";
-    const searchInput = document.createElement("input");
-    searchInput.className = "input input-bordered w-full";
-    searchInput.setAttribute("aria-label", "搜索邻居");
-    searchInput.type = "text";
-    searchInput.placeholder = "搜索邻居…";
-    searchWrap.appendChild(searchInput);
-    const countInfo = document.createElement("div");
-    countInfo.className = "np-search-count";
-    const body = document.createElement("div");
-    body.className = "np-body";
-    const hint = document.createElement("div");
+    const toolbar = document.createElement("div");
+    toolbar.className = "np-toolbar";
+    const input = document.createElement("input");
+    input.className = "input input-bordered w-full np-search-input";
+    input.type = "search";
+    input.setAttribute("aria-label", "搜索邻居名称或网址");
+    input.placeholder = "搜索邻居名称或网址";
+    const filters = document.createElement("div");
+    filters.className = "np-filters";
+    filters.setAttribute("role", "group");
+    filters.setAttribute("aria-label", "按友链关系筛选");
+    const count = document.createElement("div");
+    count.className = "np-search-count";
+    count.setAttribute("role", "status");
+    toolbar.append(input, filters, count);
+    const details = document.createElement("div");
+    details.className = "np-node-name";
+    const list = document.createElement("div");
+    list.className = "np-body";
+    const hint = document.createElement("p");
     hint.className = "np-hint";
-    hint.textContent = "连线数上限可在控制面板调整，超出部分不显示标签";
-    panel.appendChild(nodeName);
-    panel.appendChild(searchWrap);
-    panel.appendChild(countInfo);
-    panel.appendChild(body);
-    panel.appendChild(hint);
-    // 搜索过滤
-    let _categories: {
-      mutual: Array<{ id: string; name: string; url: string }>;
-      outgoing: Array<{ id: string; name: string; url: string }>;
-      incoming: Array<{ id: string; name: string; url: string }>;
-    } = { mutual: [], outgoing: [], incoming: [] };
-    searchInput.addEventListener("input", () => {
-      const q = (searchInput.value || "").trim().toLowerCase();
-      renderNeighborCategories(body, countInfo, _categories, q);
-    });
-    // 保存引用供 updateNeighborPanel 使用
-    (panel as any)._setCategories = (cats: typeof _categories) => {
-      _categories = cats;
-      searchInput.value = "";
-      const total = cats.mutual.length + cats.outgoing.length + cats.incoming.length;
-      renderNeighborCategories(body, countInfo, cats, "");
-      hint.style.display = total > maxOverlayEdges.value ? "block" : "none";
-    };
+    hint.textContent = "此处显示全部邻居。控制面板中的连线上限只影响星图。";
+    panel.append(toolbar, details, list, hint);
+
+    let categories: Categories = { mutual: [], outgoing: [], incoming: [] };
+    let total = 0;
+    let active: Relationship | "all" = "all";
+    const filterButtons = new Map<Relationship | "all", HTMLButtonElement>();
+    const stageFilters: ReadonlyArray<[Relationship | "all", string]> = [["all", "全部"], ...relationships];
+    for (const [key, title] of stageFilters) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "np-filter";
+      button.addEventListener("click", () => {
+        active = key;
+        render();
+        list.closest(".app-panel-body")?.scrollTo({ top: 0 });
+      });
+      filters.appendChild(button);
+      filterButtons.set(key, button);
+      button.dataset.label = title;
+    }
+
+    function render() {
+      const query = input.value.trim().toLowerCase();
+      const output = document.createDocumentFragment();
+      let visible = 0;
+      for (const [key, title] of relationships) {
+        if (active !== "all" && active !== key) continue;
+        const entries = query ? categories[key].filter((entry) => matchEntry(entry, query)) : categories[key];
+        if (!entries.length) continue;
+        visible += entries.length;
+        const group = document.createElement("section");
+        group.className = "np-section";
+        const heading = document.createElement("h3");
+        heading.className = "np-section-title";
+        const label = document.createElement("span");
+        label.textContent = title;
+        const groupCount = document.createElement("span");
+        groupCount.textContent = String(entries.length);
+        heading.append(label, groupCount);
+        const rows = document.createElement("ul");
+        for (const entry of entries) rows.appendChild(createNeighborRow(entry));
+        group.append(heading, rows);
+        output.appendChild(group);
+      }
+      count.textContent = query || active !== "all" ? `${visible} / ${total} 个关联站点` : `${total} 个关联站点`;
+      for (const [key, button] of filterButtons) {
+        button.setAttribute("aria-pressed", String(key === active));
+        button.textContent = `${button.dataset.label} ${key === "all" ? total : categories[key].length}`;
+      }
+      if (!visible) {
+        const empty = document.createElement("p");
+        empty.className = "np-empty";
+        empty.textContent = query || total ? "没有符合筛选条件的站点" : "没有关联站点";
+        output.appendChild(empty);
+      }
+      list.replaceChildren(output);
+    }
+
+    input.addEventListener("input", render);
     document.body.appendChild(panel);
     registerPanel(panel);
-    return panel;
+    return {
+      panel,
+      details,
+      setCategories(next: Categories) {
+        categories = next;
+        total = next.mutual.length + next.outgoing.length + next.incoming.length;
+        input.value = "";
+        active = "all";
+        render();
+        list.closest(".app-panel-body")?.scrollTo({ top: 0 });
+        hint.hidden = total <= maxOverlayEdges.value;
+      },
+    };
   }
-  const neighborPanel = createNeighborPanel();
 
-  // 渲染邻居列表（三段式：双链 / 单链指向 / 被指向，支持搜索过滤）
-  /** CJK 友好的搜索匹配：多策略级联 */
-  function matchEntry(entry: { id: string; name: string; url: string }, q: string): boolean {
+  function createNeighborRow(entry: NeighborEntry): HTMLElement {
+    const item = document.createElement("li");
+    item.className = "np-item";
+    item.dataset.id = entry.id;
+    const content = document.createElement("button");
+    content.type = "button";
+    content.className = "np-item-content";
+    content.setAttribute("aria-label", `在星图中聚焦 ${entry.name}`);
+    content.addEventListener("click", () => focusNode(entry.id));
+    const name = document.createElement("span");
+    name.className = "np-item-name";
+    name.textContent = entry.name;
+    content.appendChild(name);
+    if (entry.url) {
+      const url = document.createElement("span");
+      url.className = "np-item-url";
+      url.textContent = entry.url;
+      url.dir = "ltr";
+      content.appendChild(url);
+    }
+    item.appendChild(content);
+    const href = siteUrl(entry.url);
+    if (href) {
+      const link = document.createElement("a");
+      link.className = "np-item-link";
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.title = "在新标签页打开";
+      link.setAttribute("aria-label", `打开 ${entry.name} 网站（新标签页）`);
+      link.textContent = "↗";
+      item.appendChild(link);
+    }
+    return item;
+  }
+
+  /** Keep existing Chinese/Latin local matching without imposing global result limits. */
+  function matchEntry(entry: NeighborEntry, query: string): boolean {
     const name = entry.name.toLowerCase();
-    const url = entry.url.toLowerCase();
-
-    // 1. 直接子串匹配（CJK 精确匹配靠这个）
-    if (name.includes(q) || url.includes(q)) return true;
-
-    // 2. 顺序字符匹配（"bk" → "Book"，"博" → "博客"）
-    let qi = 0;
-    for (let i = 0; i < name.length && qi < q.length; i++) {
-      if (name[i] === q[qi]) qi++;
-    }
-    if (qi === q.length) return true;
-
-    // 3. 空格分隔词的起始匹配（"te" → "Tech Blog"）
+    if (name.includes(query) || entry.url.toLowerCase().includes(query)) return true;
+    let pos = 0;
+    for (let i = 0; i < name.length && pos < query.length; i++) if (name[i] === query[pos]) pos++;
+    if (pos === query.length) return true;
     const words = name.split(/[\s_-]+/);
-    if (words.some((w) => w.startsWith(q) || (w.length > 2 && w.includes(q)))) return true;
-
-    // 4. 各单词首字母缩写匹配（"tb" → "Tech Blog"）
-    const initials = words.map((w) => w[0] || "").join("");
-    if (initials.includes(q)) return true;
-
-    return false;
+    return (
+      words.some((word) => word.startsWith(query) || (word.length > 2 && word.includes(query))) ||
+      words
+        .map((word) => word[0] || "")
+        .join("")
+        .includes(query)
+    );
   }
 
-  function renderNeighborCategories(
-    body: HTMLElement,
-    countEl: HTMLElement,
-    categories: {
-      mutual: Array<{ id: string; name: string; url: string }>;
-      outgoing: Array<{ id: string; name: string; url: string }>;
-      incoming: Array<{ id: string; name: string; url: string }>;
-    },
-    query: string,
-  ) {
-    body.innerHTML = "";
-    const total = categories.mutual.length + categories.outgoing.length + categories.incoming.length;
-
-    function filter(arr: Array<{ id: string; name: string; url: string }>) {
-      if (!query) return arr;
-      const q = query.toLowerCase().trim();
-      return arr.filter((e) => matchEntry(e, q));
-    }
-
-    const mutualFiltered = filter(categories.mutual);
-    const outgoingFiltered = filter(categories.outgoing);
-    const incomingFiltered = filter(categories.incoming);
-    const totalFiltered = mutualFiltered.length + outgoingFiltered.length + incomingFiltered.length;
-
-    countEl.textContent = query ? `${totalFiltered} / ${total} 个关联节点` : `${total} 个关联节点`;
-
-    if (totalFiltered === 0) {
-      const empty = document.createElement("div");
-      empty.className = "np-empty";
-      empty.textContent = query ? "无匹配结果" : "无关联节点";
-      body.appendChild(empty);
-      return;
-    }
-
-    function renderColumn(title: string, icon: string, entries: Array<{ id: string; name: string; url: string }>) {
-      const col = document.createElement("div");
-      col.className = "np-section";
-      const secTitle = document.createElement("div");
-      secTitle.className = "np-section-title";
-      secTitle.innerHTML = `<span>${icon} ${title}</span><span class="count">${entries.length}</span>`;
-      col.appendChild(secTitle);
-      for (const entry of entries) {
-        const item = document.createElement("div");
-        item.className = "np-item";
-        item.dataset.id = entry.id;
-        // 链接图标：点击直接打开网站，不触发聚焦
-        const linkIcon = document.createElement("button");
-        linkIcon.className = "btn btn-ghost btn-xs np-item-link";
-        linkIcon.setAttribute("aria-label", `打开 ${entry.name} 网站`);
-        linkIcon.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`;
-        linkIcon.title = "打开网站";
-        linkIcon.addEventListener("click", (e) => {
-          e.stopPropagation();
-          window.open(entry.url, "_blank", "noopener");
-        });
-        item.appendChild(linkIcon);
-        // 文本内容（名称 + URL）
-        const content = document.createElement("button");
-        content.className = "btn btn-ghost h-auto np-item-content";
-        content.setAttribute("aria-label", `聚焦 ${entry.name}`);
-        const nm = document.createElement("div");
-        nm.className = "np-item-name";
-        nm.textContent = entry.name;
-        const ur = document.createElement("div");
-        ur.className = "np-item-url";
-        ur.textContent = entry.url;
-        content.appendChild(nm);
-        content.appendChild(ur);
-        item.appendChild(content);
-        // 点击条目聚焦节点
-        item.addEventListener("click", () => focusNode(entry.id));
-        col.appendChild(item);
-      }
-      body.appendChild(col);
-    }
-
-    renderColumn("双链", "🔄", mutualFiltered);
-    renderColumn("单链", "➡️", outgoingFiltered);
-    renderColumn("被指", "⬅️", incomingFiltered);
-  }
+  const neighbor = createNeighborPanel();
+  const neighborPanel = neighbor.panel;
 
   function updateNeighborPanel(nodeId: string | null) {
     if (!neighborPanel) return;
@@ -868,15 +875,12 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     }
     showPanel(neighborPanel.id);
     const focusedNode = getNode(nodeId);
-    const nameEl = neighborPanel.querySelector(".np-node-name");
-    if (nameEl) nameEl.replaceChildren(focusedNode ? describeSite(focusedNode, "panel") : nodeId);
-    const body = neighborPanel.querySelector(".np-body") as HTMLElement;
-    if (!body) return;
+    neighbor.details.replaceChildren(focusedNode ? describeSite(focusedNode, "panel") : nodeId);
     const outgoing = outgoingMap.get(nodeId) || new Set();
     const incoming = incomingMap.get(nodeId) || new Set();
     const allIds = new Set([...outgoing, ...incoming]);
     if (allIds.size === 0) {
-      (neighborPanel as any)._setCategories?.({ mutual: [], outgoing: [], incoming: [] });
+      neighbor.setCategories({ mutual: [], outgoing: [], incoming: [] });
       return;
     }
     const mutual: Array<{ id: string; name: string; url: string }> = [];
@@ -895,7 +899,7 @@ export async function init3d(graphData: GraphData, signal?: AbortSignal) {
     mutual.sort((a, b) => a.url.localeCompare(b.url));
     outgoingOnly.sort((a, b) => a.url.localeCompare(b.url));
     incomingOnly.sort((a, b) => a.url.localeCompare(b.url));
-    (neighborPanel as any)._setCategories?.({ mutual, outgoing: outgoingOnly, incoming: incomingOnly });
+    neighbor.setCategories({ mutual, outgoing: outgoingOnly, incoming: incomingOnly });
   }
 
   // ── 10b. 邻居大字标签（密度感知：巨型节点自动缩减标签量）──
