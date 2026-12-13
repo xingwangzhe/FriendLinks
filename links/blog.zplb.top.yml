@@ -2,7 +2,7 @@ site:
   name: zplb
   url: https://blog.zplb.top/
   description: 友情链接
-  links: /friends
+  links: "/friends.pys"
   friends:
     - name: LCodeの博客 l-code.top
       url: https://l-code.top/
