@@ -2,5 +2,25 @@ site:
   name: johnpoint's blog
   url: https://lvcshu.com/
   description: johnpoint's blog
-  links: /links
-  friends: []
+  links: "/friends/"
+  friends:
+    - name: "Ovear's Blog"
+      url: "https://ovear.info/"
+    - name: "⑨BIE"
+      url: "https://9bie.org/"
+    - name: "虤虤豆 - 荣誉之于生死，救赎之于荣誉"
+      url: "https://tiger.fail/"
+    - name: "奶冰の冷藏室"
+      url: "https://milkice.me/"
+    - name: "果果说"
+      url: "https://guo.moe/"
+    - name: "kn007的个人博客"
+      url: "https://kn007.net/"
+    - name: "Vigorous Pro"
+      url: "https://www.wevg.org/"
+    - name: "回忆化成一场长的梦"
+      url: "https://blog.fsky7.com/"
+    - name: "Elepover's Blog"
+      url: "https://daily.elepover.com/"
+    - name: "翰林的小站"
+      url: "https://blog.hanlin.press/"

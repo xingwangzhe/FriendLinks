@@ -2,7 +2,7 @@ site:
   name: 小球飞鱼
   url: https://mantyke.icu/
   description: 我们会一起遇见鲸鱼吗？
-  links: /about
+  links: "/friends/"
   friends:
     - name: 一片积雪地
       url: https://hugo-three-snowy.vercel.app/
@@ -80,3 +80,17 @@ site:
       url: https://sbeam.dev/
     - name: Middle of Nowhere
       url: https://notes.midofnowhere.link/
+    - name: "Ray"
+      url: "https://arayr.com/"
+    - name: "夜航南飞"
+      url: "https://banshou-air.netlify.app/"
+    - name: "天堂错误文件 - Across the Street, Cross one's Heart."
+      url: "https://naturaleki.one/"
+    - name: "Blah Blah Booooom"
+      url: "https://zhuzi.dev/"
+    - name: "瓠樽"
+      url: "https://blog.dylanwu.space/"
+    - name: "Curly Sheep"
+      url: "https://curly-sheep.netlify.app/"
+    - name: "l3on.site"
+      url: "https://l3on.site/"

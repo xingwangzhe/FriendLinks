@@ -1,0 +1,13 @@
+# 证据: https://busyo.link/
+
+# 实访准入: 2026-12-19（Chromium；公开文章索引、作者与原创正文已核实）
+# 文章索引: https://busyo.link/
+# 原创正文: https://busyo.link/article/687e4eb8a728/
+# 规范入口: 首页、归档和原文的 canonical 一致，两个部署的归档及原创正文已实访核对。
+site:
+  name: Busyo's Blog
+  description: busyo 的 Linux 桌面与开发笔记。
+  url: https://busyogg.github.io/
+  friends: []
+  aliases:
+    - https://busyo.link/
